@@ -77,7 +77,7 @@ La serigrafía de la placa dice D0, D1… Usá esos nombres. Los colores del dib
 
 Con la cara plana del S8050 hacia vos y las patas para abajo, suele ser **emisor, base, colector**. Cambia según el fabricante: confirmalo en la hoja de datos del tuyo.
 
-Los colores del cable de la pantalla no son un estándar: guiate por el nombre impreso. Si tu botón tiene luz, sus dos patas extra quedan sin usar.
+Los colores del cable de la pantalla no son un estándar: guiate por el nombre impreso. En otras pantallas DIN figura como SDA, y CLK como SCL. Si tu botón tiene luz, trae patas de más: con el multímetro buscá las dos que pitan **sólo al apretar** y dejá el resto sin usar.
 
 ## 3. El orden
 

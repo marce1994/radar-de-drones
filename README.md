@@ -135,26 +135,27 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 | Componente | Qué verificar | Link |
 |---|---|---|
 | Seeed XIAO ESP32-S3 **Plus** | Versión Plus | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA2099719865?matt_tool=76323530&matt_word=radar) |
-| Pantalla redonda 1,28" GC9A01 | 240 × 240, placa con las medidas de la Waveshare 1.28 | [Mercado Libre](https://www.mercadolibre.com.ar/pantalla-redonda-display-tft-128p-240x240-rgb-arduino/up/MLAU406990982?matt_tool=76323530&matt_word=radar) |
+| Pantalla redonda 1,28" GC9A01 | Placa de **40,4 × 37,5 mm** y **8 pines, con BL**. La más común y barata mide 45 mm y tiene 7: no entra en la carcasa | [Mercado Libre](https://www.mercadolibre.com.ar/pantalla-modulo-ips-lcd-redondo-128-arduino-raspberry-pi/up/MLAU6073940205?matt_tool=76323530&matt_word=radar) (cara y con demora) o [Waveshare](https://www.waveshare.com/1.28inch-lcd-module.htm) (viene de afuera) |
 | GPS GY-NEO6MV2 | Antena cerámica de 25 × 25 mm | [Mercado Libre](https://www.mercadolibre.com.ar/modulo-gps-gy-neo6mv2-con-antena-gy-neo-6mv2-arduino/up/MLAU1169686533?matt_tool=76323530&matt_word=radar) |
-| Buzzer **activo** | Que funcione a 3,3 V | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA46750439?matt_tool=76323530&matt_word=radar) |
-| Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283?matt_tool=76323530&matt_word=radar) |
-| Antena magnética (opcional) | SMA macho, 2,4 y 5,8 GHz, cable de 1 m o menos: uno de 3 m se come casi toda la ventaja | No encontramos una para recomendar |
+| Buzzer **activo** de 3 V | Suelto, con dos patas, de 12 × 9,5 mm. No el que viene en una plaquita | [Mercado Libre](https://www.mercadolibre.com.ar/buzzer-activo-3v-zumbador-12mm-x-95mm-arduino-nubbeo/up/MLAU304177562?matt_tool=76323530&matt_word=radar) |
+| Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención, y hasta 22 mm de largo por dentro. El del link no dice el largo: preguntalo | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283?matt_tool=76323530&matt_word=radar) |
+| Antena magnética (opcional) | SMA macho, 2,4 y 5,8 GHz, cable de 1 m o menos: uno de 3 m se come casi toda la ventaja | Ninguna para recomendar |
 
 **3. Tornillos y materiales**
 
 | Qué | Cuánto | Para qué |
 |---|---|---|
-| Inserto de bronce M2, **3 mm de largo y 3,5 mm por fuera** | 6 | 4 para la tapa y 2 para el aro. Los de 3,2 mm por fuera quedan flojos |
-| Tornillo M2 × 4, cabeza común | 6 | 4 del aro a la pantalla y 2 del aro a la carcasa |
-| Tornillo M2 × 6, cabeza **fresada** (cónica) | 4 | La tapa. Uno más largo toca el fondo |
-| Transistor S8050 | 1 | Prende el buzzer |
-| Resistencia de 1 kΩ | 1 | Entre la S3 y el transistor |
-| Cable fino, 28 o 30 AWG | unos 3 m, varios colores | Las conexiones |
-| Termocontraíble de 2, 3 y 5 mm | un poco de cada uno | Tapar soldaduras y empalmes |
+| [Inserto de bronce M2](https://www.mercadolibre.com.ar/kit-220-insertos-roscados-tuerca-bronce-impresion-3d-m2-m6/p/MLA2142402546?matt_tool=76323530&matt_word=radar), **3 mm de largo y 3,5 mm por fuera** | 6 | 4 para la tapa y 2 para el aro. Los de 3,2 mm por fuera quedan flojos |
+| [Tornillo M2 × 4, cabeza común](https://www.mercadolibre.com.ar/tornillo-metrico-m2-largo-4-mm-philips-m2x4-100-unidades/up/MLAU424561857?matt_tool=76323530&matt_word=radar) | 6 | 4 del aro a la pantalla y 2 del aro a la carcasa |
+| Tornillo M2 × 6, cabeza **fresada** (cónica) | 4 | La tapa. Cabeza de **3,8 a 4 mm**: con una más chica, o un tornillo más largo, la punta toca el fondo y no aprieta |
+| [Transistor S8050](https://www.mercadolibre.com.ar/pack-5x-transistor-s8050-npn-25v-500ma-to92-arduino-nubbeo/up/MLAU219837253?matt_tool=76323530&matt_word=radar) | 1 | Prende el buzzer |
+| [Resistencia de 1 kΩ](https://www.mercadolibre.com.ar/pack-10-resistencia-1k-14w-resistor-1000-ohm-nubbeo/up/MLAU264076720?matt_tool=76323530&matt_word=radar) | 1 | Entre la S3 y el transistor |
+| [Cable fino, 28 o 30 AWG](https://www.mercadolibre.com.ar/1-metro-cable-plano-16-conductores-16-colores-28-awg/up/MLAU3799190262?matt_tool=76323530&matt_word=radar) | unos 3 m, varios colores | Las conexiones |
+| [Termocontraíble de 2, 3 y 5 mm](https://www.mercadolibre.com.ar/kit-tubo-termocontraible-combo-650-piezas-1-a-10-mm-negro/up/MLAU4180328815?matt_tool=76323530&matt_word=radar) | un poco de cada uno | Tapar soldaduras y empalmes |
 | Cinta doble faz | un poco | Fijar las placas a sus estantes |
 | Almohadilla adhesiva para auto, 44 × 40 mm | 1 | Debajo del pie |
 | Filamento ASA | ~47 g | La carcasa |
+
 
 Comprá algún tornillo e inserto de más: son muy chicos y se pierden.
 
@@ -172,7 +173,7 @@ Comprá algún tornillo e inserto de más: son muy chicos y se pierden.
 | Alcohol isopropílico | Limpiar donde va el adhesivo |
 | Impresora 3D cerrada | O mandá a imprimir los [4 archivos](stl) |
 
-En diciembre de 2026, los componentes salían unos **$35.000** la primera tabla y **$150.000** todo, sin envíos, impresión ni herramientas.
+**Cuánto sale**, al 29 de diciembre de 2026: la primera tabla, unos **$31.000**. La segunda, unos **$163.000**, y $111.000 son la pantalla: es lo primero para conseguir más barato. Los materiales con link, unos **$91.000** comprando los kits enteros; si te prestan tornillos, cable y termocontraíble, casi nada. Sin contar envíos, impresión ni herramientas.
 
 <sub>Los links de Mercado Libre son de referido: si comprás desde ahí, me llevo una comisión y a vos te sale lo mismo. Son publicaciones de otros, vistas en diciembre de 2026: antes de pagar, compará con la columna «Qué verificar».</sub>
 

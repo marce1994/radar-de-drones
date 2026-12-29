@@ -119,6 +119,7 @@ Enchufá **solo el USB de la S3**. Con ese se alimenta todo.
 
 - **La de 40 mm** lleva seis M2 × 4 en el aro: cuatro a la pantalla y dos a la carcasa.
 - La tapa, los cuatro M2 × 5 fresados. Ajustá suave.
+- **El cable de la antena** necesita unos 3 cm; con uno de 15 sobra. Enrollá el resto en un óvalo suelto entre la C5 y el GPS, sin dobleces cerrados.
 - Que ningún cable quede apretado, sobre todo el de la antena.
 
 ## 6. Si va en un auto

@@ -124,7 +124,7 @@ El paso 2 es el que nadie probó todavía. Si no ves nada, **frená ahí y conta
 |---|---|---|
 | Seeed XIAO ESP32-C5 | Que sea **C5**. Si no hay stock, esperá: C3 y C6 no sirven | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA86482731?matt_tool=76323530&matt_word=radar) |
 | Antena SMA macho, 2,4 **y 5,8** GHz | Las dos bandas y pin al centro (SMA, no RP-SMA) | [Mercado Libre](https://www.mercadolibre.com.ar/antena-wi-fi-24ghz-sma-dobravel-3dbi-macho-pc-laptop-notebo/p/MLA2082448257?matt_tool=76323530&matt_word=radar) |
-| Pigtail: cable de U.FL a SMA hembra, 15 cm | Conector **U.FL o IPEX1**, no IPEX4, y con su tuerca | [Mercado Libre](https://www.mercadolibre.com.ar/cable-pigtail-antena-conector-ufl-ipx-a-sma-hembra-15cm/p/MLA66749553?matt_tool=76323530&matt_word=radar) |
+| Pigtail: cable de U.FL a SMA hembra, de 5 a 15 cm | Conector **U.FL o IPEX1**, no IPEX4, y con su tuerca | [Mercado Libre](https://www.mercadolibre.com.ar/cable-pigtail-antena-conector-ufl-ipx-a-sma-hembra-15cm/p/MLA66749553?matt_tool=76323530&matt_word=radar) |
 
 Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C5 viene con una antenita plana de dos bandas. Si la tuya la trae, debería alcanzar para probar de cerca y podés dejar la SMA y el pigtail para después.
 

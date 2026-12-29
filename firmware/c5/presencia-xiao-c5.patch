@@ -1,0 +1,270 @@
+diff --git a/firmware/esp32c5/boards/xiao-esp32c5.defaults b/firmware/esp32c5/boards/xiao-esp32c5.defaults
+new file mode 100644
+index 0000000..4dfed92
+--- /dev/null
++++ b/firmware/esp32c5/boards/xiao-esp32c5.defaults
+@@ -0,0 +1,8 @@
++# Seeed XIAO ESP32-C5: antenna on the U.FL connector, no RF switch, no WS2812. UART0 on D6 (GPIO11, TX) and D7 (GPIO12, RX).
++CONFIG_DRONEID_BOARD_CUSTOM=y
++CONFIG_DRONEID_ANT_SWITCH_GPIO=-1
++CONFIG_DRONEID_LED_GPIO=-1
++CONFIG_ESP_SDR_UART_ENABLED=y
++CONFIG_ESP_SDR_UART_BAUD=1000000
++CONFIG_ESP_SDR_UART_TX_PIN=11
++CONFIG_ESP_SDR_UART_RX_PIN=12
+diff --git a/firmware/esp32c5/main/CMakeLists.txt b/firmware/esp32c5/main/CMakeLists.txt
+index 2393d7a..fb68e61 100644
+--- a/firmware/esp32c5/main/CMakeLists.txt
++++ b/firmware/esp32c5/main/CMakeLists.txt
+@@ -20,7 +20,7 @@ set(sdr_sources
+     "${sdr}/common/rx_recalibration.c"
+     "${sdr}/common/rx_calibration_state.c")
+ 
+-idf_component_register(SRCS "droneid_receiver.c" "c5_detect.c" "spectrum_stub.c" ${sdr_sources}
++idf_component_register(SRCS "droneid_receiver.c" "c5_detect.c" "sens.c" "spectrum_stub.c" ${sdr_sources}
+                        INCLUDE_DIRS "."
+                        PRIV_INCLUDE_DIRS "${sdr}" "${sdr}/common" "${sdr}/targets/esp32c5" "${sdr}/diagnostics"
+                        REQUIRES droneid esp_driver_gpio esp_driver_rmt esp_driver_uart esp_driver_usb_serial_jtag
+diff --git a/firmware/esp32c5/main/droneid_app.inc b/firmware/esp32c5/main/droneid_app.inc
+index c018d5a..b716dea 100644
+--- a/firmware/esp32c5/main/droneid_app.inc
++++ b/firmware/esp32c5/main/droneid_app.inc
+@@ -29,6 +29,7 @@
+  */
+ #include "c5_detect.h"
+ #include "droneid_dec.h"
++#include "sens.h"
+ #include "esp_heap_caps.h"
+ #include "driver/gpio.h"
+ #include "driver/rmt_tx.h"
+@@ -36,7 +37,7 @@
+ #include "nvs.h"
+ #include <ctype.h>
+ 
+-#define DID_FW "c5-1.0"
++#define DID_FW "c5-1.0+pres"
+ #define DID_BOARD CONFIG_DRONEID_BOARD_NAME /* "board" field of CFG: hardware variant built for */
+ 
+ #define DID_RATE 2u                 /* capture divider: 20 MS/s */
+@@ -103,6 +104,7 @@ static struct did_cfg did_c = {
+ 	.ver = DID_CFG_VER, .ch_mask = 0xff, .agc = 0, .gain24 = DID_GAIN, .gain58 = DID_GAIN, .agc_min = 20,
+ 	.agc_max = 90, .ant_ext = 1, .led = 40, .track = 1, .out_all = 0, .thr10 = 60, .dec_blocks = 135,
+ 	.rho_min = 35, .search_ms = 4600};
++static int did_next_ch(int ch);
+ static bool did_stat;                 /* STAT lines in PKT mode too (not saved) */
+ static bool did_rx;                   /* receiver running ("rx" field of CFG) */
+ 
+@@ -511,6 +513,59 @@ static bool did_agc(int ch, const struct c5d_result *r, int64_t now) {
+ 	return true;
+ }
+ 
++/* ---- Presence mode (added): cyclic-prefix comb below the noise floor, see sens.h ---- */
++#define DID_WEAK_GAP_US 500000LL     /* search: at most one decoding attempt of a weak signal in this time */
++#define DID_PRES_GAP_US 105000LL     /* time given back to the DroneID search between two presence steps */
++#define DID_PRES_GUARD_US 170000LL   /* no presence step if the next predicted slot is closer than this */
++#define DID_PRES_CAPS 4              /* captures per channel */
++_Static_assert(DDEC_MEM_BYTES >= SENS_SCRATCH_BYTES, "the presence detector borrows the decoder's memory");
++static int64_t did_weak_t, did_pres_t;
++static int did_pres_ch;
++
++/* c5d_find saw no burst: look for one below its energy threshold. Fills r like c5d_find does. */
++static bool did_weak(int64_t ts, const struct did_track *sel, struct c5d_result *r) {
++	const int64_t now = esp_timer_get_time();
++	if (!sel && now - did_weak_t < DID_WEAK_GAP_US) return false;
++	struct sens_result s;
++	if (sens_find(IQ_BUFFER, did.mem, &s) != 1) return false;
++	const int32_t hint = s.sym1 - C5D_SYM0;
++	if (sel) {
++		const int64_t dt = did_t_ns(ts, hint) - sel->t_exp;
++		/* the best run may start one or two symbols late */
++		if (dt > 300000 || dt < -300000) return false;
++	}
++	did_weak_t = now;
++	r->found = r->full = 1;
++	r->hint20 = hint;
++	r->start20 = s.sym1;
++	r->end20 = -1;
++	r->rho = s.rho[0];
++	r->rho_ref = s.ref[0];
++	return true;
++}
++
++/* A quick look at one of the 8 channels for any DJI OFDM signal (DroneID or video link). It cannot tell which drone. */
++static void did_pres_step(void) {
++	did_pres_ch = did_next_ch(did_pres_ch);
++	did_tune(did_pres_ch);
++	int hit = 0, rho = 0, num = 0, n = 0;
++	for (int k = 0; k < DID_PRES_CAPS; k++) {
++		int64_t ts;
++		struct sens_result s;
++		if (!did_capture(DID_RATE, 0, &ts)) continue;
++		n++;
++		if (!sens_find(IQ_BUFFER, did.mem, &s)) continue;
++		hit++;
++		if (s.rho[s.found - 1] > rho) {
++			rho = s.rho[s.found - 1];
++			num = s.found == 1 ? 15 : 30;
++		}
++	}
++	if (hit)
++		did_always_printf("PRES {\"ch_mhz\":%u.5,\"n\":%d,\"hit\":%d,\"rho\":%d,\"scs_khz\":%d}\r\n", k_did_mhz[did_pres_ch], n, hit, rho, num);
++	did_pres_t = esp_timer_get_time();
++}
++
+ /* Detect (and, if appropriate, decode) in the snapshot just taken on channel ch. */
+ static void did_process(int64_t ts, int ch, struct did_track *sel, bool may_decode, uint32_t *n_found,
+                         uint32_t *n_dec, uint32_t *n_ok, uint64_t *dec_us) {
+@@ -525,6 +580,7 @@ static void did_process(int64_t ts, int ch, struct did_track *sel, bool may_deco
+ 		const int64_t dt = did_t_ns(ts, r.hint20) - sel->t_exp;
+ 		if (dt > 300000 || dt < -300000) r.found = 0;
+ 	}
++	const bool weak = !r.found && may_decode && did_weak(ts, sel, &r);
+ 	if (!r.found) {
+ 		if (sel) sel->misses++;
+ 		return;
+@@ -567,6 +623,10 @@ static void did_process(int64_t ts, int ch, struct did_track *sel, bool may_deco
+ 	           (long long)(tn / 1000), k_did_mhz[ch], sel != NULL, r.blocks, r.rho, r.rho_ref, (long)r.start20,
+ 	           (long)r.end20, r.full, (unsigned long)r.clip_burst, g_cap, status, (unsigned long)id, (double)snr, us / 1000.0, cyc[0] / 240e3, cyc[1] / 240e3,
+ 	           cyc[2] / 240e3, cyc[3] / 240e3, cyc[4] / 240e3, cyc[5] / 240e3, cyc[6] / 240e3, cyc[7] / 240e3);
++	if (weak && status != DDEC_OK) { /* most weak signals are the video link: they only count through did_pres_step() */
++		if (sel) sel->misses++;
++		return;
++	}
+ 	/* The decoder rejected it as not DroneID (no ZC found, or dispersive channel): no new track and no re-anchor; in
+ 	 * a predicted capture it counts as a miss. This keeps the drone's own OFDM video link from filling the tracks. */
+ 	if (status == DDEC_NO_ZC || status == DDEC_CONC) {
+@@ -876,6 +936,12 @@ static void droneid_run(char *line, size_t cap) {
+ 			struct did_track *t = &did.trk[i];
+ 			if (t->used && t != first && t->t_exp < first->t_exp + DID_CONFLICT_NS && t->served < sel->served) sel = t;
+ 		}
++		if (now - did_pres_t > DID_PRES_GAP_US && (!sel || sel->t_exp > (now + DID_PRES_GUARD_US) * 1000)) {
++			did_pres_step();
++			did_tune(cur);
++			dwell_end += did_pres_t - now; /* the search keeps its time on the channel */
++			continue;
++		}
+ 		int want;
+ 		if (sel && sel->t_exp < now_ns + DID_PRETUNE_US * 1000) {
+ 			want = sel->ch;
+diff --git a/firmware/esp32c5/main/sens.c b/firmware/esp32c5/main/sens.c
+new file mode 100644
+index 0000000..a7025a7
+--- /dev/null
++++ b/firmware/esp32c5/main/sens.c
+@@ -0,0 +1,93 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * "Presence mode" for the ESP32-C5: finds the cyclic-prefix comb of DJI OFDM signals (DroneID bursts and the
++ * OcuSync video link, 15 and 30 kHz spacing) below the noise floor. It cannot identify a drone, only say one is there.
++ * Capture format of c5_detect: 16380 words at 20 MS/s, I in bits 0..9, Q in bits 10..19. Inner loop in integers. */
++#include "sens.h"
++#include <math.h>
++#include <string.h>
++#define N 16380
++#define BLK 8
++#define NBMAX (N / BLK)
++static const struct num { uint16_t lag, win; uint32_t per_q8; uint8_t run; int rho; } k_num[2] = {
++	{1333, 11, 45667, 8, SENS_RHO15},   /* 15 kHz: prefix 93.75 samples, period 1427.08 = 178.39 blocks */
++	{667, 5, 22833, 16, SENS_RHO30}};  /* 30 kHz: prefix 46.9 samples, period 713.54 = 89.19 blocks */
++/* Scratch: lent by the caller. On the C5 it is the DroneID decoder's region (57 KB), idle while this runs. */
++struct scratch { int32_t br[NBMAX], bi[NBMAX], be[NBMAX]; int16_t zr[24][180], zi[24][180]; /* Q11 */ int32_t pk[180]; };
++_Static_assert(sizeof(struct scratch) <= SENS_SCRATCH_BYTES, "scratch");
++
++static void one(struct scratch *m_, const uint32_t *w, int di, int dq, const struct num *u, int *rho, int *ref, int32_t *pos)
++{
++	int32_t *const br = m_->br, *const bi = m_->bi, *const be = m_->be, *const pk = m_->pk;
++	int16_t(*const zr)[180] = m_->zr, (*const zi)[180] = m_->zi;
++	const int nb = (N - u->lag) / BLK, per = (int)(u->per_q8 >> 8);
++	for (int b = 0; b < nb; b++) {
++		const uint32_t *p = w + b * BLK, *q = p + u->lag;
++		int32_t cr = 0, ci = 0, e = 0;
++		for (int k = 0; k < BLK; k++) {
++			const int32_t a = ((int32_t)(p[k] << 22) >> 22) - di, c = ((int32_t)(p[k] << 12) >> 22) - dq;
++			const int32_t f = ((int32_t)(q[k] << 22) >> 22) - di, g = ((int32_t)(q[k] << 12) >> 22) - dq;
++			cr += a * f + c * g; ci += c * f - a * g; e += a * a + c * c + f * f + g * g;
++		}
++		br[b] = cr; bi[b] = ci; be[b] = e >> 1;
++	}
++	int ns = 0;
++	for (int s = 0; s < 24; s++) {
++		const int off = (int)((s * u->per_q8 + 128) >> 8);
++		if (off + u->win >= nb) break;
++		int32_t sr = 0, si = 0, se = 0; /* 88 samples x 2 x 512^2 fit */
++		for (int j = 0; j < u->win; j++) { sr += br[off + j]; si += bi[off + j]; se += be[off + j]; }
++		for (int f = 0; f < per; f++) {
++			const int b = off + f;
++			if (b + u->win < nb) {
++				const int h = se < 1 << 17 ? 13 : se < 1 << 22 ? 8 : 3; /* keep precision with weak signals */
++				const int32_t d = ((se << h) >> 11) + 1;
++				zr[s][f] = (int16_t)(sr * (1 << h) / d); zi[s][f] = (int16_t)(si * (1 << h) / d);
++				sr += br[b + u->win] - br[b]; si += bi[b + u->win] - bi[b]; se += be[b + u->win] - be[b];
++			} else zr[s][f] = zi[s][f] = 0;
++		}
++		ns++;
++	}
++	int32_t best = 0; int bf = 0, bs = 0;
++	const int L = u->run, S = ns > L ? ns - L + 1 : 1;
++	for (int f = 0; f < per; f++) {
++		int32_t a = 0, b = 0, m = 0;
++		for (int s = 0; s < L && s < ns; s++) { a += zr[s][f]; b += zi[s][f]; }
++		for (int s0 = 0;; s0++) {
++			const int32_t v = (a * a >> 1) + (b * b >> 1);
++			if (v > m) m = v;
++			if (v > best) { best = v; bf = f; bs = s0; }
++			if (s0 + 1 >= S) break;
++			a += zr[s0 + L][f] - zr[s0][f]; b += zi[s0 + L][f] - zi[s0][f];
++		}
++		pk[f] = m;
++	}
++	/* tones and repetitive signals correlate at every phase: compare with the phases away from the peak */
++	int64_t o = 0; int n = 0;
++	for (int f = 0; f < per; f++) { int d = f > bf ? f - bf : bf - f; if (d > per / 2) d = per - d; if (d > 2 * u->win) { o += pk[f]; n++; } }
++	*rho = (int)(1000.0f * sqrtf((float)best * 2) / (2048 * L)); *ref = (int)(1000.0f * sqrtf((float)(o / n) * 2) / (2048 * L));
++	*pos = (bf + (int)((bs * u->per_q8) >> 8)) * BLK;
++}
++int sens_find(const uint32_t *w, void *scratch, struct sens_result *r)
++{
++	memset(r, 0, sizeof(*r));
++	int32_t si = 0, sq = 0;
++	for (int k = 0; k < N; k += 4) { si += (int32_t)(w[k] << 22) >> 22; sq += (int32_t)(w[k] << 12) >> 22; }
++	/* narrowband signals (Bluetooth, tones) stay correlated after 0.2 us; a 9-18 MHz OFDM signal or noise does not */
++	const int di = si / (N / 4), dq = sq / (N / 4);
++	int64_t nr = 0, ni = 0, ne = 0;
++	for (int k = 0; k + 4 < N; k += 11) {
++		const int32_t a = ((int32_t)(w[k] << 22) >> 22) - di, c = ((int32_t)(w[k] << 12) >> 22) - dq;
++		const int32_t f = ((int32_t)(w[k + 4] << 22) >> 22) - di, g = ((int32_t)(w[k + 4] << 12) >> 22) - dq;
++		nr += a * f + c * g; ni += c * f - a * g; ne += a * a + c * c;
++	}
++	r->nb = (int)(1000.0f * sqrtf((float)nr * (float)nr + (float)ni * (float)ni) / ((float)ne + 1.0f));
++	if (r->nb > SENS_NB_MAX) return 0;
++	for (int i = 0; i < 2; i++) {
++		int32_t pos;
++		one(scratch, w, di, dq, &k_num[i], &r->rho[i], &r->ref[i], &pos);
++		if (r->rho[i] >= k_num[i].rho && 10 * r->rho[i] > SENS_RATIO10 * r->ref[i]) {
++			if (!r->found || r->rho[i] > r->rho[r->found - 1]) { r->found = i + 1; r->sym1 = pos; }
++		}
++	}
++	return r->found;
++}
+diff --git a/firmware/esp32c5/main/sens.h b/firmware/esp32c5/main/sens.h
+new file mode 100644
+index 0000000..59789c1
+--- /dev/null
++++ b/firmware/esp32c5/main/sens.h
+@@ -0,0 +1,17 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#pragma once
++#include <stdint.h>
++#ifndef SENS_RHO15
++#define SENS_RHO15 190
++#define SENS_RHO30 215
++#endif
++#define SENS_RATIO10 25
++#define SENS_NB_MAX 350
++struct sens_result {
++	int found;            /* 0: nothing, 1: 15 kHz (DroneID, O2/O3 and some O4 video), 2: 30 kHz (O4 video) */
++	int rho[2], ref[2];   /* x1000, peak and mean of the other phases, per numerology */
++	int nb;               /* x1000, correlation at 0.2 us: high in narrowband signals */
++	int32_t sym1;         /* sample of the first prefix of the best run */
++};
++#define SENS_SCRATCH_BYTES (45 * 1024)
++int sens_find(const uint32_t *w, void *scratch, struct sens_result *r);

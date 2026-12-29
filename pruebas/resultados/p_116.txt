@@ -1,0 +1,4 @@
+eventos 37 decodificadas 0
+  0.0 s    1500 m  -
+ 28.0 s     644 m  pres
+138

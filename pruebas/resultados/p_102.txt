@@ -1,0 +1,5 @@
+eventos 79 decodificadas 18
+  0.0 s    1500 m  -
+ 29.5 s     599 m  pres
+ 46.5 s      79 m  id
+138

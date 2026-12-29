@@ -1,0 +1,58 @@
+CH1_Normal_P2.zip: OK
+CH6_Normal_P2.zip: OK
+CH11_Normal_P2.zip: OK
+== logica de la S3
+20 pruebas ok
+== rafagas reales
+=> mini2_sm rafagas 10 stock 10 sens 10 decodificadas 10
+=> mavic_air_2 rafagas 3 stock 3 sens 3 decodificadas 3
+== sensibilidad, video y señales sinteticas
+18000 capturas sinteticas, 0 falsas
+== viajes
+a1.0 v110.0 r10.0 original               20 tablero  antes 3% >300 0% >1km 0% mediana -1000000000
+a1.0 v110.0 r10.0 original               20 techo    antes 9% >300 0% >1km 0% mediana -1000000000
+a1.0 v110.0 r10.0 original               33 tablero  antes 20% >300 10% >1km 0% mediana -1000000000
+a1.0 v110.0 r10.0 original               33 techo    antes 36% >300 25% >1km 6% mediana -393
+a1.0 v110.0 r10.0 presencia              20 tablero  antes 72% >300 27% >1km 0% mediana 154
+a1.0 v110.0 r10.0 presencia              20 techo    antes 80% >300 67% >1km 13% mediana 514
+a1.0 v110.0 r10.0 presencia              33 tablero  antes 86% >300 84% >1km 65% mediana 1302
+a1.0 v110.0 r10.0 presencia              33 techo    antes 95% >300 94% >1km 91% mediana 2920
+a1.0 v110.0 r10.0 presencia, sin video   20 tablero  antes 6% >300 2% >1km 0% mediana -1000000000
+a1.0 v110.0 r10.0 presencia, sin video   20 techo    antes 13% >300 9% >1km 1% mediana -1000000000
+a1.0 v110.0 r10.0 presencia, sin video   33 tablero  antes 29% >300 25% >1km 12% mediana -1000000000
+a1.0 v110.0 r10.0 presencia, sin video   33 techo    antes 52% >300 48% >1km 34% mediana 120
+a4.0 v110.0 r10.0 original               20 tablero  antes 10% >300 0% >1km 0% mediana -1000000000
+a4.0 v110.0 r10.0 original               20 techo    antes 34% >300 2% >1km 0% mediana -143
+a4.0 v110.0 r10.0 original               33 tablero  antes 64% >300 26% >1km 2% mediana 113
+a4.0 v110.0 r10.0 original               33 techo    antes 87% >300 70% >1km 18% mediana 517
+a4.0 v110.0 r10.0 presencia              20 tablero  antes 76% >300 31% >1km 0% mediana 179
+a4.0 v110.0 r10.0 presencia              20 techo    antes 87% >300 72% >1km 15% mediana 557
+a4.0 v110.0 r10.0 presencia              33 tablero  antes 96% >300 94% >1km 81% mediana 1631
+a4.0 v110.0 r10.0 presencia              33 techo    antes 100% >300 100% >1km 97% mediana 2976
+a4.0 v110.0 r10.0 presencia, sin video   20 tablero  antes 28% >300 11% >1km 0% mediana -1000000000
+a4.0 v110.0 r10.0 presencia, sin video   20 techo    antes 51% >300 35% >1km 3% mediana 13
+a4.0 v110.0 r10.0 presencia, sin video   33 tablero  antes 76% >300 68% >1km 38% mediana 745
+a4.0 v110.0 r10.0 presencia, sin video   33 techo    antes 94% >300 91% >1km 78% mediana 2053
+== punta a punta
+avisaron 24 de 24 con drone y 0 de 12 sin drone
+== Wi-Fi real
+CH1 1 [4, 7, 12, 15] 4836 1
+CH1 2 [2, 5, 8, 13] 4836 4
+CH1 0 [3, 6, 9, 11, 14] 6045 3
+CH6 1 [4, 7] 2418 2
+CH6 2 [5, 8] 2418 0
+CH6 0 [3, 6, 9] 3627 1
+CH11 0 [4, 7, 12, 15] 4836 1
+CH11 1 [2, 5, 8, 13] 4836 1
+CH11 2 [3, 6, 9, 14] 4836 13
+canales afectados 1 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.014 0.    0.001 0.   ] | peor CH11 P3 [0.44 0.   0.04 0.  ] | grabaciones con 0: 28 de 32
+canales afectados 2 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.134 0.009 0.029 0.002] | peor CH11 P3 [4.16 0.29 0.93 0.08] | grabaciones con 0: 25 de 32
+canales afectados 4 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.876 0.16  0.357 0.071] | peor CH11 P3 [26.56  5.1  11.3   2.26] | grabaciones con 0: 22 de 32
+codigo C 272 python 272
+(3, 6) avisan 24 de 24, min/mediana/max 331 425 652 antes de 300 m: 24
+(4, 6) avisan 24 de 24, min/mediana/max 285 377 606 antes de 300 m: 18
+(4, 8) avisan 24 de 24, min/mediana/max 291 400 623 antes de 300 m: 20
+(5, 8) avisan 24 de 24, min/mediana/max 285 336 577 antes de 300 m: 17
+semillas 8 rafagas por punto 480 50%: presencia -6.1 nota 8.0 lee 11.5 | ventaja 14.1 / 17.6
+pasadas 324 415.0 644
+26 22

@@ -124,7 +124,7 @@ El paso 2 es el que nadie probó todavía. Si no ves nada, **frená ahí y conta
 |---|---|---|
 | Seeed XIAO ESP32-C5 | Que sea **C5**. Si no hay stock, esperá: C3 y C6 no sirven | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA86482731?matt_tool=76323530&matt_word=radar) |
 | Antena SMA macho, 2,4 **y 5,8** GHz | Las dos bandas y pin al centro (SMA, no RP-SMA) | [Mercado Libre](https://www.mercadolibre.com.ar/antena-wi-fi-24ghz-sma-dobravel-3dbi-macho-pc-laptop-notebo/p/MLA2082448257?matt_tool=76323530&matt_word=radar) |
-| Pigtail: cable de U.FL a SMA hembra, de 5 a 15 cm | Conector **U.FL o IPEX1**, no IPEX4, y con su tuerca | [Mercado Libre](https://www.mercadolibre.com.ar/cable-pigtail-antena-conector-ufl-ipx-a-sma-hembra-15cm/p/MLA66749553?matt_tool=76323530&matt_word=radar) |
+| Pigtail: cable de U.FL a SMA hembra, 10 cm | Conector **U.FL o IPEX1**, no IPEX4. La hembra lleva un **agujero** al centro (con pin es RP-SMA y no hace contacto) | [Mercado Libre](https://www.mercadolibre.com.ar/cable-wifi-pigtail-ufl-ipx-ipex-a-sma-hembra-10cm-113/up/MLAU3909850879?matt_tool=76323530&matt_word=radar) |
 
 Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C5 viene con una antenita plana de dos bandas. Si la tuya la trae, debería alcanzar para probar de cerca y podés dejar la SMA y el pigtail para después.
 
@@ -176,7 +176,7 @@ Comprá algún tornillo e inserto de más: son muy chicos y se pierden.
 | Alcohol isopropílico | Limpiar donde va el adhesivo |
 | Impresora 3D cerrada | O mandá a imprimir los [4 archivos de tu pantalla](docs/armar.md#1-imprimir) |
 
-**Cuánto sale**, al 29 de diciembre de 2026: la primera tabla, unos **$35.000**. La segunda, unos **$71.000** con la pantalla de 45 mm (con la de 40 mm, $163.000). Los materiales con link, unos **$102.000** comprando los kits enteros; si te prestan tornillos, cable y termocontraíble, casi nada. Sin contar envíos, impresión ni herramientas.
+**Cuánto sale**, al 29 de diciembre de 2026: la primera tabla, unos **$37.000**. La segunda, unos **$71.000** con la pantalla de 45 mm (con la de 40 mm, $163.000). Los materiales con link, unos **$102.000** comprando los kits enteros; si te prestan tornillos, cable y termocontraíble, casi nada. Sin contar envíos, impresión ni herramientas.
 
 <sub>Los links de Mercado Libre son de referido: si comprás desde ahí, me llevo una comisión y a vos te sale lo mismo. Son publicaciones de otros, vistas en diciembre de 2026: antes de pagar, compará con la columna «Qué verificar».</sub>
 

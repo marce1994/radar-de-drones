@@ -5,7 +5,7 @@ Antes de empezar: las dos placas **ya cargadas y probadas por separado** ([cómo
 > [!WARNING]
 > **Nadie armó uno todavía.** Las medidas y conexiones se revisaron en el modelo 3D, en un laminador y en la documentación de las placas, no con piezas en la mano.
 
-**Herramientas:** soldador de punta fina, estaño, multímetro, destornillador para M2, alcohol y cinta doble faz.
+**Tené a mano** los [tornillos, materiales y herramientas de la lista](../README.md#qué-comprar).
 
 ## 1. Imprimir
 
@@ -81,7 +81,7 @@ Los colores del cable de la pantalla no son un estándar: guiate por el nombre i
 
 ## 3. El orden
 
-1. **Insertos.** Los seis de bronce, con el soldador caliente, derechos y sin fuerza, hasta quedar al ras.
+1. **Insertos.** Los seis de bronce, con el soldador caliente, derechos y sin fuerza, hasta quedar al ras: cuatro en las torres de la carcasa, para la tapa, y dos a los costados de la pantalla, para el aro.
 2. **Los tres empalmes:** GND, 5 V y 3,3 V. Termocontraíble en cada uno.
 3. **La pantalla.** Poné la antena en la C5, que ya comparte los 5 V, y mirá la [demo](../README.md#cargar-los-programas) uniendo D5 con GND al enchufar la S3. Si se ve, seguí.
 4. **El enlace** entre la C5 y la S3. Van cruzados: D6 con D7 y D7 con D6.

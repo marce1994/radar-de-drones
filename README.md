@@ -141,7 +141,36 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 | Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283?matt_tool=76323530&matt_word=radar) |
 | Antena magnética (opcional) | SMA macho, 2,4 y 5,8 GHz, cable de 1 m o menos: uno de 3 m se come casi toda la ventaja | No encontramos una para recomendar |
 
-Además: transistor S8050, resistencia de 1 kΩ, 6 insertos M2 × 3, 6 tornillos M2 × 4, 4 M2 × 6 fresados, cable fino, termocontraíble y ~47 g de ASA.
+**3. Tornillos y materiales**
+
+| Qué | Cuánto | Para qué |
+|---|---|---|
+| Inserto de bronce M2, **3 mm de largo y 3,5 mm por fuera** | 6 | 4 para la tapa y 2 para el aro. Los de 3,2 mm por fuera quedan flojos |
+| Tornillo M2 × 4, cabeza común | 6 | 4 del aro a la pantalla y 2 del aro a la carcasa |
+| Tornillo M2 × 6, cabeza **fresada** (cónica) | 4 | La tapa. Uno más largo toca el fondo |
+| Transistor S8050 | 1 | Prende el buzzer |
+| Resistencia de 1 kΩ | 1 | Entre la S3 y el transistor |
+| Cable fino, 28 o 30 AWG | unos 3 m, varios colores | Las conexiones |
+| Termocontraíble de 2, 3 y 5 mm | un poco de cada uno | Tapar soldaduras y empalmes |
+| Cinta doble faz | un poco | Fijar las placas a sus estantes |
+| Almohadilla adhesiva para auto, 44 × 40 mm | 1 | Debajo del pie |
+| Filamento ASA | ~47 g | La carcasa |
+
+Comprá algún tornillo e inserto de más: son muy chicos y se pierden.
+
+**4. Herramientas**
+
+| Herramienta | Para qué |
+|---|---|
+| Soldador de punta fina y estaño | Los cables. También mete los insertos |
+| Multímetro | Buscar cortos **antes** de enchufar. No lo saltees |
+| Pelacables y alicate de corte | Preparar los cables |
+| Destornillador para M2 | Según la cabeza de tus tornillos: Phillips PH0 o Allen |
+| Pinza de punta | Sostener cables y ajustar las tuercas del botón y de la antena |
+| Encendedor o pistola de calor | Achicar el termocontraíble |
+| Calibre | Medir tus piezas antes de imprimir |
+| Alcohol isopropílico | Limpiar donde va el adhesivo |
+| Impresora 3D cerrada | O mandá a imprimir los [4 archivos](stl) |
 
 En diciembre de 2026, los componentes salían unos **$35.000** la primera tabla y **$150.000** todo, sin envíos, impresión ni herramientas.
 

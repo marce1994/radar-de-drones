@@ -123,7 +123,8 @@ El paso 2 es el que nadie probó todavía. Si no ves nada, **frená ahí y conta
 | Componente | Qué verificar | Link |
 |---|---|---|
 | Seeed XIAO ESP32-C5 | Que sea **C5**. Si no hay stock, esperá: C3 y C6 no sirven | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA86482731?matt_tool=76323530&matt_word=radar) |
-| Antena SMA 2,4 **y 5,8** GHz con pigtail IPEX a SMA hembra | Las dos bandas, antena con pin al centro (SMA, no RP-SMA) y conector **IPEX1 o U.FL**, no IPEX4 | [Starware](https://tienda.starware.com.ar/producto/antena-banda-dual-starware-5dbi-2458-g-pigtail-ipex-sma-esp32-c5/) |
+| Antena SMA macho, 2,4 **y 5,8** GHz | Las dos bandas y pin al centro (SMA, no RP-SMA) | [Mercado Libre](https://www.mercadolibre.com.ar/antena-wi-fi-24ghz-sma-dobravel-3dbi-macho-pc-laptop-notebo/p/MLA2082448257?matt_tool=76323530&matt_word=radar) |
+| Pigtail: cable de U.FL a SMA hembra, 15 cm | Conector **U.FL o IPEX1**, no IPEX4, y con su tuerca | [Mercado Libre](https://www.mercadolibre.com.ar/cable-pigtail-antena-conector-ufl-ipx-a-sma-hembra-15cm/p/MLA66749553?matt_tool=76323530&matt_word=radar) |
 
 Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C5 viene con una antenita plana de dos bandas. Si la tuya la trae, debería alcanzar para probar de cerca y podés dejar la SMA y el pigtail para después.
 
@@ -135,11 +136,12 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 | Componente | Qué verificar | Link |
 |---|---|---|
 | Seeed XIAO ESP32-S3 **Plus** | Versión Plus | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA2099719865?matt_tool=76323530&matt_word=radar) |
-| Pantalla redonda 1,28" GC9A01 | Placa de **40,4 × 37,5 mm** y **8 pines, con BL**. La más común y barata mide 45 mm y tiene 7: no entra en la carcasa | [Mercado Libre](https://www.mercadolibre.com.ar/pantalla-modulo-ips-lcd-redondo-128-arduino-raspberry-pi/up/MLAU6073940205?matt_tool=76323530&matt_word=radar) (cara y con demora) o [Waveshare](https://www.waveshare.com/1.28inch-lcd-module.htm) (viene de afuera) |
+| Pantalla redonda 1,28" GC9A01 | Placa de **40,4 × 37,5 mm** y **8 pines, con BL**. La más común y barata mide 45 mm y tiene 7: no entra en la carcasa | [Mercado Libre](https://www.mercadolibre.com.ar/pantalla-modulo-ips-lcd-redondo-128-arduino-raspberry-pi/up/MLAU6073940205?matt_tool=76323530&matt_word=radar). Se importa a pedido: tarda unos 25 días |
 | GPS GY-NEO6MV2 | Antena cerámica de 25 × 25 mm | [Mercado Libre](https://www.mercadolibre.com.ar/modulo-gps-gy-neo6mv2-con-antena-gy-neo-6mv2-arduino/up/MLAU1169686533?matt_tool=76323530&matt_word=radar) |
 | Buzzer **activo** de 3 V | Suelto, con dos patas, de 12 × 9,5 mm. No el que viene en una plaquita | [Mercado Libre](https://www.mercadolibre.com.ar/buzzer-activo-3v-zumbador-12mm-x-95mm-arduino-nubbeo/up/MLAU304177562?matt_tool=76323530&matt_word=radar) |
-| Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención, y hasta 22 mm de largo por dentro. El del link no dice el largo: preguntalo | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283?matt_tool=76323530&matt_word=radar) |
-| Antena magnética (opcional) | SMA macho, 2,4 y 5,8 GHz, cable de 1 m o menos: uno de 3 m se come casi toda la ventaja | Ninguna para recomendar |
+| Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención, y hasta 24 mm de largo por dentro, con las patas. El del link no dice el largo: preguntalo | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283?matt_tool=76323530&matt_word=radar) |
+
+**Opcional:** una antena magnética para el techo. Tiene que ser SMA macho, de 2,4 y 5,8 GHz, y con cable de 1 m o menos: uno de 3 m se come casi toda la ventaja. No encontramos una para recomendar.
 
 **3. Tornillos y materiales**
 
@@ -147,7 +149,7 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 |---|---|---|
 | [Inserto de bronce M2](https://www.mercadolibre.com.ar/kit-220-insertos-roscados-tuerca-bronce-impresion-3d-m2-m6/p/MLA2142402546?matt_tool=76323530&matt_word=radar), **3 mm de largo y 3,5 mm por fuera** | 6 | 4 para la tapa y 2 para el aro. Los de 3,2 mm por fuera quedan flojos |
 | [Tornillo M2 × 4, cabeza común](https://www.mercadolibre.com.ar/tornillo-metrico-m2-largo-4-mm-philips-m2x4-100-unidades/up/MLAU424561857?matt_tool=76323530&matt_word=radar) | 6 | 4 del aro a la pantalla y 2 del aro a la carcasa |
-| Tornillo M2 × 6, cabeza **fresada** (cónica) | 4 | La tapa. Cabeza de **3,8 a 4 mm**: con una más chica, o un tornillo más largo, la punta toca el fondo y no aprieta |
+| [Tornillo M2 × 5](https://www.mercadolibre.com.ar/packx10u-tornillo-allen-fresado-m2-x5mm-acero-inoxidable/up/MLAU3693917338?matt_tool=76323530&matt_word=radar), cabeza **fresada** (cónica) | 4 | La tapa. Uno de 6 mm puede tocar el fondo y no apretar |
 | [Transistor S8050](https://www.mercadolibre.com.ar/pack-5x-transistor-s8050-npn-25v-500ma-to92-arduino-nubbeo/up/MLAU219837253?matt_tool=76323530&matt_word=radar) | 1 | Prende el buzzer |
 | [Resistencia de 1 kΩ](https://www.mercadolibre.com.ar/pack-10-resistencia-1k-14w-resistor-1000-ohm-nubbeo/up/MLAU264076720?matt_tool=76323530&matt_word=radar) | 1 | Entre la S3 y el transistor |
 | [Cable fino, 28 o 30 AWG](https://www.mercadolibre.com.ar/1-metro-cable-plano-16-conductores-16-colores-28-awg/up/MLAU3799190262?matt_tool=76323530&matt_word=radar) | unos 3 m, varios colores | Las conexiones |
@@ -155,7 +157,6 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 | Cinta doble faz | un poco | Fijar las placas a sus estantes |
 | Almohadilla adhesiva para auto, 44 × 40 mm | 1 | Debajo del pie |
 | Filamento ASA | ~47 g | La carcasa |
-
 
 Comprá algún tornillo e inserto de más: son muy chicos y se pierden.
 
@@ -173,7 +174,7 @@ Comprá algún tornillo e inserto de más: son muy chicos y se pierden.
 | Alcohol isopropílico | Limpiar donde va el adhesivo |
 | Impresora 3D cerrada | O mandá a imprimir los [4 archivos](stl) |
 
-**Cuánto sale**, al 29 de diciembre de 2026: la primera tabla, unos **$31.000**. La segunda, unos **$163.000**, y $111.000 son la pantalla: es lo primero para conseguir más barato. Los materiales con link, unos **$91.000** comprando los kits enteros; si te prestan tornillos, cable y termocontraíble, casi nada. Sin contar envíos, impresión ni herramientas.
+**Cuánto sale**, al 29 de diciembre de 2026: la primera tabla, unos **$35.000**. La segunda, unos **$163.000**, y $111.000 son la pantalla: es lo primero para conseguir más barato. Los materiales con link, unos **$102.000** comprando los kits enteros; si te prestan tornillos, cable y termocontraíble, casi nada. Sin contar envíos, impresión ni herramientas.
 
 <sub>Los links de Mercado Libre son de referido: si comprás desde ahí, me llevo una comisión y a vos te sale lo mismo. Son publicaciones de otros, vistas en diciembre de 2026: antes de pagar, compará con la columna «Qué verificar».</sub>
 

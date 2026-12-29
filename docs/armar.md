@@ -31,7 +31,7 @@ Los [archivos](../stl) están en milímetros y **ya vienen apoyados en su mejor 
 |---|---|
 | Pantalla | 40,4 × 37,5 mm, vidrio de 37,5 mm |
 | GPS | placa de 36 × 26 mm, antena de 25 × 25 × 7,4 mm |
-| Botón | rosca de 12 mm, tuerca de 16 mm. Desde la cabeza hacia adentro, 22 mm contando las patas |
+| Botón | rosca de 12 mm, tuerca de 16 mm. Desde la cabeza hacia adentro, 24 mm contando las patas |
 | Buzzer | 12 mm de diámetro × 9,5 mm |
 | Conector SMA | rosca de 6,35 mm (1/4") |
 | Ficha del cable USB-C | 13 × 6,4 mm. Una más gorda no entra hasta el fondo |
@@ -110,7 +110,7 @@ Enchufá **solo el USB de la S3**. Con ese se alimenta todo.
 ## 5. Cerrar
 
 - Las placas apoyan en sus estantes, pero nada las sujeta: pegalas con cinta doble faz. No tapes la antena cerámica del GPS.
-- El aro lleva los seis tornillos M2 × 4: cuatro a la pantalla y dos a la carcasa. La tapa, los cuatro M2 × 6 fresados. Ajustá suave.
+- El aro lleva los seis tornillos M2 × 4: cuatro a la pantalla y dos a la carcasa. La tapa, los cuatro M2 × 5 fresados. Ajustá suave.
 - Que ningún cable quede apretado, sobre todo el de la antena.
 
 ## 6. Si va en un auto

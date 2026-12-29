@@ -1,4 +1,7 @@
 ESP32-DroneID/
+ESP32-DroneID-captura/
+capturas/
+herramientas/captura/repasar
 build/
 sdkconfig
 sdkconfig.old

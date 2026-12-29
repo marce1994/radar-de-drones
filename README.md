@@ -250,6 +250,8 @@ Para volver a cargarla después de cambiar algo: `idf.py flash`, en esa carpeta.
 
 `python firmware/c5/escuchar.py /dev/ttyACM0 --crudo` muestra también las líneas originales, con ID y ubicación: tapalas antes de compartir.
 
+Para guardar en la computadora la señal que capta la C5 y mirarla después hay una [herramienta aparte](herramientas/captura/LEEME.md). No es parte del aparato.
+
 </details>
 
 ## Armarlo
@@ -314,7 +316,7 @@ En simulación, depende mucho de la potencia del drone y de dónde esté la ante
 
 Cerca de un router puede dar falsas alarmas. En el peor caso simulado sonó unas **27 veces por hora**. Si te pasa, subí `RC_PRES_ON` a 4 en `firmware/s3/main/radar_core.h` y [volvé a cargar la S3](#cargar-los-programas): en esa simulación bajó a unas 5, y avisa unos 50 m más tarde.
 
-Pruebas rápidas, sin descargas y sin placas: `bash pruebas/rapidas.sh` (Linux con `gcc`). Todas: `bash pruebas/correr.sh <carpeta>` (baja 1,6 GB).
+Pruebas rápidas, sin descargas y sin placas: `bash pruebas/rapidas.sh` (Linux con `gcc`, `git` y `python3`). Todas: `bash pruebas/correr.sh <carpeta>` (baja 1,6 GB).
 
 ## Ayudá a probarlo
 

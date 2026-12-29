@@ -136,10 +136,12 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 | Componente | Qué verificar | Link |
 |---|---|---|
 | Seeed XIAO ESP32-S3 **Plus** | Versión Plus | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA2099719865?matt_tool=76323530&matt_word=radar) |
-| Pantalla redonda 1,28" GC9A01 | Placa de **40,4 × 37,5 mm** y **8 pines, con BL**. La más común y barata mide 45 mm y tiene 7: no entra en la carcasa | [Mercado Libre](https://www.mercadolibre.com.ar/pantalla-modulo-ips-lcd-redondo-128-arduino-raspberry-pi/up/MLAU6073940205?matt_tool=76323530&matt_word=radar). Se importa a pedido: tarda unos 25 días |
+| Pantalla redonda 1,28" GC9A01, **de 45 mm** | Placa azul de **45,5 × 38 mm** y **7 pines** (RST, CS, DC, SDA, SCL, GND, VCC). Hay otras parecidas: compará forma y medidas | [Mercado Libre](https://www.mercadolibre.com.ar/pantalla-redonda-tft-ips-de-128-para-arduino/p/MLA57346102?matt_tool=76323530&matt_word=radar) |
 | GPS GY-NEO6MV2 | Antena cerámica de 25 × 25 mm | [Mercado Libre](https://www.mercadolibre.com.ar/modulo-gps-gy-neo6mv2-con-antena-gy-neo-6mv2-arduino/up/MLAU1169686533?matt_tool=76323530&matt_word=radar) |
 | Buzzer **activo** de 3 V | Suelto, con dos patas, de 12 × 9,5 mm. No el que viene en una plaquita | [Mercado Libre](https://www.mercadolibre.com.ar/buzzer-activo-3v-zumbador-12mm-x-95mm-arduino-nubbeo/up/MLAU304177562?matt_tool=76323530&matt_word=radar) |
 | Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención, y hasta 24 mm de largo por dentro, con las patas. El del link no dice el largo: preguntalo | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283?matt_tool=76323530&matt_word=radar) |
+
+**¿Ya tenés la pantalla de 40 mm?** Es la de 40,4 × 37,5 mm y 8 pines, con BL. También sirve, pero es [más cara y tarda unos 25 días](https://www.mercadolibre.com.ar/pantalla-modulo-ips-lcd-redondo-128-arduino-raspberry-pi/up/MLAU6073940205?matt_tool=76323530&matt_word=radar). **Cada pantalla lleva su carcasa y su aro**: los archivos están en la [guía de armado](docs/armar.md#1-imprimir).
 
 **Opcional:** una antena magnética para el techo. Tiene que ser SMA macho, de 2,4 y 5,8 GHz, y con cable de 1 m o menos: uno de 3 m se come casi toda la ventaja. No encontramos una para recomendar.
 
@@ -148,7 +150,7 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 | Qué | Cuánto | Para qué |
 |---|---|---|
 | [Inserto de bronce M2](https://www.mercadolibre.com.ar/kit-220-insertos-roscados-tuerca-bronce-impresion-3d-m2-m6/p/MLA2142402546?matt_tool=76323530&matt_word=radar), **3 mm de largo y 3,5 mm por fuera** | 6 | 4 para la tapa y 2 para el aro. Los de 3,2 mm por fuera quedan flojos |
-| [Tornillo M2 × 4, cabeza común](https://www.mercadolibre.com.ar/tornillo-metrico-m2-largo-4-mm-philips-m2x4-100-unidades/up/MLAU424561857?matt_tool=76323530&matt_word=radar) | 6 | 4 del aro a la pantalla y 2 del aro a la carcasa |
+| [Tornillo M2 × 4, cabeza común](https://www.mercadolibre.com.ar/tornillo-metrico-m2-largo-4-mm-philips-m2x4-100-unidades/up/MLAU424561857?matt_tool=76323530&matt_word=radar) | 2 | El aro a la carcasa. Con la pantalla de 40 mm son 6: los otros 4 van del aro a la pantalla |
 | [Tornillo M2 × 5](https://www.mercadolibre.com.ar/packx10u-tornillo-allen-fresado-m2-x5mm-acero-inoxidable/up/MLAU3693917338?matt_tool=76323530&matt_word=radar), cabeza **fresada** (cónica) | 4 | La tapa. Uno de 6 mm puede tocar el fondo y no apretar |
 | [Transistor S8050](https://www.mercadolibre.com.ar/pack-5x-transistor-s8050-npn-25v-500ma-to92-arduino-nubbeo/up/MLAU219837253?matt_tool=76323530&matt_word=radar) | 1 | Prende el buzzer |
 | [Resistencia de 1 kΩ](https://www.mercadolibre.com.ar/pack-10-resistencia-1k-14w-resistor-1000-ohm-nubbeo/up/MLAU264076720?matt_tool=76323530&matt_word=radar) | 1 | Entre la S3 y el transistor |
@@ -172,9 +174,9 @@ Comprá algún tornillo e inserto de más: son muy chicos y se pierden.
 | Encendedor o pistola de calor | Achicar el termocontraíble |
 | Calibre | Medir tus piezas antes de imprimir |
 | Alcohol isopropílico | Limpiar donde va el adhesivo |
-| Impresora 3D cerrada | O mandá a imprimir los [4 archivos](stl) |
+| Impresora 3D cerrada | O mandá a imprimir los [4 archivos de tu pantalla](docs/armar.md#1-imprimir) |
 
-**Cuánto sale**, al 29 de diciembre de 2026: la primera tabla, unos **$35.000**. La segunda, unos **$163.000**, y $111.000 son la pantalla: es lo primero para conseguir más barato. Los materiales con link, unos **$102.000** comprando los kits enteros; si te prestan tornillos, cable y termocontraíble, casi nada. Sin contar envíos, impresión ni herramientas.
+**Cuánto sale**, al 29 de diciembre de 2026: la primera tabla, unos **$35.000**. La segunda, unos **$71.000** con la pantalla de 45 mm (con la de 40 mm, $163.000). Los materiales con link, unos **$102.000** comprando los kits enteros; si te prestan tornillos, cable y termocontraíble, casi nada. Sin contar envíos, impresión ni herramientas.
 
 <sub>Los links de Mercado Libre son de referido: si comprás desde ahí, me llevo una comisión y a vos te sale lo mismo. Son publicaciones de otros, vistas en diciembre de 2026: antes de pagar, compará con la columna «Qué verificar».</sub>
 
@@ -261,7 +263,8 @@ idf.py set-target esp32s3 build flash
 | La C5 no dice nada por USB | ¿Está unida a la S3? Entonces le contesta a la S3. Probala desconectada |
 | «SEÑAL DJI» sin ningún drone | Puede ser un router. Alejate y compará |
 | La pantalla dice «Sin radio» | Normal con la S3 sola. Con las dos, revisá los cables cruzados D6 y D7, y que la C5 tenga su programa |
-| Pantalla negra | BL, DC y CS cambiados, o falta 3,3 V |
+| Pantalla negra | DC y CS cambiados, falta 3,3 V o, si tu pantalla tiene BL, ese cable |
+| La imagen sale cabeza abajo | En `firmware/s3/main/main.c`, poné `ROTATE_180` en 0 y volvé a cargar |
 | No suena | Buzzer pasivo en vez de activo, + y − al revés, o el transistor girado |
 | El GPS no engancha | Tiene que ver el cielo. La primera vez puede tardar varios minutos |
 | No detecta el drone | No quiere decir que no haya. Probá más cerca, con el video andando, y contalo en un *issue* |
@@ -274,7 +277,7 @@ idf.py set-target esp32s3 build flash
 
 <p align="center"><img src="img/conexiones.svg" alt="Diagrama con todos los cables: pantalla, S3, C5, GPS, botón y buzzer" width="720"></p>
 
-La **[guía de armado](docs/armar.md)** tiene un dibujo por parte y la tabla cable por cable, el orden para soldar, cómo imprimir los [4 archivos](stl) y qué medir antes de darle corriente.
+La **[guía de armado](docs/armar.md)** tiene un dibujo por parte y la tabla cable por cable, el orden para soldar, cómo imprimir los [archivos](stl) y qué medir antes de darle corriente.
 
 > [!CAUTION]
 > Cargá y probá las dos placas **antes** de soldarlas entre sí. Ya unidas, **nunca enchufes los dos USB a la vez**: podés quemarlas.

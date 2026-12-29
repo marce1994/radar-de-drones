@@ -11,17 +11,19 @@ Antes de empezar: las dos placas **ya cargadas y probadas por separado** ([cómo
 
 Los [archivos](../stl) están en milímetros y **ya vienen apoyados en su mejor posición**. No los gires.
 
-| Pieza | Apoya | Tiempo |
+**La carcasa y el aro dependen de tu pantalla.** Medila antes de imprimir:
+
+| Tu pantalla | Aro | Carcasa |
 |---|---|---|
-| `aro.stl` | Plano | 12 min |
-| `carcasa.stl` | El frente | 2 h 46 min |
-| `tapa.stl` | La espalda | 1 h 19 min |
-| `pie.stl` | La base | 1 h 11 min |
+| **45 mm**, 7 pines | [`aro-pantalla-45.stl`](../stl/aro-pantalla-45.stl), 9 min | [`carcasa-pantalla-45.stl`](../stl/carcasa-pantalla-45.stl), 2 h 57 min |
+| **40 mm**, 8 pines | [`aro.stl`](../stl/aro.stl), 12 min | [`carcasa.stl`](../stl/carcasa.stl), 2 h 46 min |
+
+Las otras dos sirven para las dos: [`tapa.stl`](../stl/tapa.stl), 1 h 19 min, y [`pie.stl`](../stl/pie.stl), 1 h 11 min.
 
 **Ninguna lleva soportes.** Los tiempos son de PrusaSlicer, con boquilla de 0,4, capas de 0,2 mm, 3 paredes y 20 % de relleno. Tu impresora puede dar otros.
 
 - **Material: ASA.** Un auto al sol calienta mucho: el PLA se ablanda y el PETG queda justo. El ASA además aguanta el sol. Pide impresora cerrada y ventilar el cuarto. Para probar en casa, cualquier material sirve.
-- **Imprimí primero `aro.stl`:** es chico y te muestra si tu impresora está dando la medida.
+- **Imprimí primero el aro:** es chico y te muestra si tu impresora está dando la medida.
 - **El pie entra desde atrás** y se desliza hasta el tope. Tiene 0,3 mm de juego: si entra duro, lijá la ranura.
 - **Los estantes de la tapa son finitos** (1,6 mm). No hagas palanca con ellos.
 
@@ -29,7 +31,8 @@ Los [archivos](../stl) están en milímetros y **ya vienen apoyados en su mejor 
 
 | Pieza | Hasta |
 |---|---|
-| Pantalla | 40,4 × 37,5 mm, vidrio de 37,5 mm |
+| Pantalla de 45 mm | 45,5 × 38 mm, solapa de los pines de 23 mm. Vidrio y placa juntos, 3,1 mm de espesor |
+| Pantalla de 40 mm | 40,4 × 37,5 mm, vidrio de 37,5 mm |
 | GPS | placa de 36 × 26 mm, antena de 25 × 25 × 7,4 mm |
 | Botón | rosca de 12 mm, tuerca de 16 mm. Desde la cabeza hacia adentro, 24 mm contando las patas |
 | Buzzer | 12 mm de diámetro × 9,5 mm |
@@ -77,7 +80,7 @@ La serigrafía de la placa dice D0, D1… Usá esos nombres. Los colores del dib
 
 Con la cara plana del S8050 hacia vos y las patas para abajo, suele ser **emisor, base, colector**. Cambia según el fabricante: confirmalo en la hoja de datos del tuyo.
 
-Los colores del cable de la pantalla no son un estándar: guiate por el nombre impreso. En otras pantallas DIN figura como SDA, y CLK como SCL. Si tu botón tiene luz, trae patas de más: con el multímetro buscá las dos que pitan **sólo al apretar** y dejá el resto sin usar.
+**La pantalla de 45 mm** dice SDA donde el dibujo dice DIN, y SCL donde dice CLK. No tiene BL: el pin D4 de la S3 queda sin conectar. Los colores del cable no son un estándar, guiate siempre por el nombre impreso. Si tu botón tiene luz, trae patas de más: con el multímetro buscá las dos que pitan **sólo al apretar** y dejá el resto sin usar.
 
 ## 3. El orden
 
@@ -110,7 +113,12 @@ Enchufá **solo el USB de la S3**. Con ese se alimenta todo.
 ## 5. Cerrar
 
 - Las placas apoyan en sus estantes, pero nada las sujeta: pegalas con cinta doble faz. No tapes la antena cerámica del GPS.
-- El aro lleva los seis tornillos M2 × 4: cuatro a la pantalla y dos a la carcasa. La tapa, los cuatro M2 × 5 fresados. Ajustá suave.
+- **La pantalla de 45 mm** entra derecha desde atrás, con los pines **arriba**. Soldá los cables a los pines antes de ponerla: una ficha común queda muy justa. El aro la aprieta por el borde, con dos M2 × 4 a la carcasa. Si baila, pegá una tirita de cinta en el aro.
+
+<p align="center"><img src="../img/pantalla-45.png" alt="La pantalla de 45 mm vista desde atrás: entra con los pines arriba y el aro la aprieta por el borde" width="720"></p>
+
+- **La de 40 mm** lleva seis M2 × 4 en el aro: cuatro a la pantalla y dos a la carcasa.
+- La tapa, los cuatro M2 × 5 fresados. Ajustá suave.
 - Que ningún cable quede apretado, sobre todo el de la antena.
 
 ## 6. Si va en un auto

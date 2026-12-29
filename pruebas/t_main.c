@@ -116,6 +116,9 @@ int main(void)
 	t("la tabla de arranque se lee entera", k21 && k11 == k21 + 1 && k29 == k11 + 1);
 	t("dibuja varias veces por segundo y prende la luz", cuadros > 80 && level[P_BL] == 1 && !grande);
 	rd_draw(esperado, &R, (uint32_t)(us / 1000)); bool ig = true; for (int i = 0; i < 240 * 240; i++) { const uint16_t v = esperado[240 * 240 - 1 - i]; ig &= ram[2 * i] == v >> 8 && ram[2 * i + 1] == (v & 255); }
+	int b6 = -1, m36 = -1;
+	for (int i = 0; i < ninicio; i++) { if (inicio[i] == 0xb6 && b6 < 0) b6 = i; if (inicio[i] == 0x36 && m36 < 0) m36 = i; }
+	t("fija el sentido de barrido (B6) antes de la orientacion (36): sin eso la imagen sale espejada", b6 >= 0 && m36 > b6);
 	t("lo que llega a la pantalla es el dibujo, girado 180° y byte alto primero", ig);
 	t("sin drones: ni un pitido, ni «Sin radio»", !pitidos && !sin_radio);
 	correr(viaje, 420);

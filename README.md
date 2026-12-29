@@ -30,7 +30,7 @@ Puede haber otras. Antes de ponerlo en un auto, averiguá qué rige en tu zona. 
 
 <p align="center"><img src="img/despiece.png" alt="Despiece en 3D con todas las partes" width="900"></p>
 
-Mide 60 mm de diámetro por 36 de fondo, sin contar pie ni antena. Se imprime en 4 piezas (~46 g de ASA) y se alimenta por USB-C.
+Mide 60 mm de diámetro por 36 de fondo, sin contar pie ni antena. Se imprime en 4 piezas (~47 g de ASA) y se alimenta por USB-C.
 
 ```mermaid
 flowchart LR
@@ -141,7 +141,7 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 | Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283?matt_tool=76323530&matt_word=radar) |
 | Antena magnética (opcional) | SMA macho, 2,4 y 5,8 GHz, cable de 1 m o menos: uno de 3 m se come casi toda la ventaja | No encontramos una para recomendar |
 
-Además: transistor S8050, resistencia de 1 kΩ, 6 insertos M2 × 3, 6 tornillos M2 × 4, 4 M2 × 6 fresados, cable fino, termocontraíble y ~46 g de ASA.
+Además: transistor S8050, resistencia de 1 kΩ, 6 insertos M2 × 3, 6 tornillos M2 × 4, 4 M2 × 6 fresados, cable fino, termocontraíble y ~47 g de ASA.
 
 En diciembre de 2026, los componentes salían unos **$35.000** la primera tabla y **$150.000** todo, sin envíos, impresión ni herramientas.
 
@@ -241,9 +241,9 @@ idf.py set-target esp32s3 build flash
 
 ## Armarlo
 
-<p align="center"><img src="img/conexiones.svg" alt="Diagrama de conexiones" width="900"></p>
+<p align="center"><img src="img/conexiones.svg" alt="Diagrama con todos los cables: pantalla, S3, C5, GPS, botón y buzzer" width="720"></p>
 
-La **[guía de armado](docs/armar.md)** tiene la tabla cable por cable, el orden para soldar, cómo imprimir los [4 archivos](stl) y qué medir antes de darle corriente.
+La **[guía de armado](docs/armar.md)** tiene un dibujo por parte y la tabla cable por cable, el orden para soldar, cómo imprimir los [4 archivos](stl) y qué medir antes de darle corriente.
 
 > [!CAUTION]
 > Cargá y probá las dos placas **antes** de soldarlas entre sí. Ya unidas, **nunca enchufes los dos USB a la vez**: podés quemarlas.

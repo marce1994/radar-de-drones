@@ -3,7 +3,7 @@
 Antes de empezar: las dos placas **ya cargadas y probadas por separado** ([cómo](../README.md#cargar-los-programas)). Si nunca soldaste, practicá primero con cables sueltos o pedile ayuda a alguien.
 
 > [!WARNING]
-> **Nadie armó uno todavía.** Las medidas y conexiones se revisaron en el modelo 3D y en la documentación de las placas, no con piezas en la mano.
+> **Nadie armó uno todavía.** Las medidas y conexiones se revisaron en el modelo 3D, en un laminador y en la documentación de las placas, no con piezas en la mano.
 
 **Herramientas:** soldador de punta fina, estaño, multímetro, destornillador para M2, alcohol y cinta doble faz.
 
@@ -11,16 +11,19 @@ Antes de empezar: las dos placas **ya cargadas y probadas por separado** ([cómo
 
 Los [archivos](../stl) están en milímetros y **ya vienen apoyados en su mejor posición**. No los gires.
 
-| Pieza | Apoya | Soportes |
+| Pieza | Apoya | Tiempo |
 |---|---|---|
-| `carcasa.stl` | El frente, donde va la pantalla | No |
-| `tapa.stl` | La espalda | No |
-| `aro.stl` | Plano | No |
-| `pie.stl` | La base | No |
+| `aro.stl` | Plano | 12 min |
+| `carcasa.stl` | El frente | 2 h 46 min |
+| `tapa.stl` | La espalda | 1 h 19 min |
+| `pie.stl` | La base | 1 h 11 min |
+
+**Ninguna lleva soportes.** Los tiempos son de PrusaSlicer, con boquilla de 0,4, capas de 0,2 mm, 3 paredes y 20 % de relleno. Tu impresora puede dar otros.
 
 - **Material: ASA.** Un auto al sol calienta mucho: el PLA se ablanda y el PETG queda justo. El ASA además aguanta el sol. Pide impresora cerrada y ventilar el cuarto. Para probar en casa, cualquier material sirve.
 - **Imprimí primero `aro.stl`:** es chico y te muestra si tu impresora está dando la medida.
-- **El pie entra desde atrás y frena 1 cm antes** de lo que muestra la imagen del despiece. Es así: no lo fuerces.
+- **El pie entra desde atrás** y se desliza hasta el tope. Tiene 0,3 mm de juego: si entra duro, lijá la ranura.
+- **Los estantes de la tapa son finitos** (1,6 mm). No hagas palanca con ellos.
 
 **Medí tus piezas antes.** Esto es lo que entra:
 
@@ -28,14 +31,18 @@ Los [archivos](../stl) están en milímetros y **ya vienen apoyados en su mejor 
 |---|---|
 | Pantalla | 40,4 × 37,5 mm, vidrio de 37,5 mm |
 | GPS | placa de 36 × 26 mm, antena de 25 × 25 × 7,4 mm |
-| Botón | rosca de 12 mm, tuerca de 16 mm |
+| Botón | rosca de 12 mm, tuerca de 16 mm. Desde la cabeza hacia adentro, 22 mm contando las patas |
 | Buzzer | 12 mm de diámetro × 9,5 mm |
 | Conector SMA | rosca de 6,35 mm (1/4") |
 | Ficha del cable USB-C | 13 × 6,4 mm. Una más gorda no entra hasta el fondo |
 
 ## 2. Los cables
 
-La serigrafía de la placa dice D0, D1… Usá esos nombres.
+<p align="center"><img src="../img/conexiones.svg" alt="Diagrama con todos los cables: pantalla, S3, C5, GPS, botón y buzzer" width="720"></p>
+
+La serigrafía de la placa dice D0, D1… Usá esos nombres. Los colores del dibujo son sólo para seguir cada cable: no hace falta que coincidan con los tuyos.
+
+<p align="center"><img src="../img/cables-s3.svg" alt="Qué va en cada uno de los 14 pines de la S3" width="560"></p>
 
 | Desde | Hasta | Para qué |
 |---|---|---|
@@ -53,6 +60,8 @@ La serigrafía de la placa dice D0, D1… Usá esos nombres.
 
 **La alimentación son tres empalmes:**
 
+<p align="center"><img src="../img/cables-empalmes.svg" alt="Los tres empalmes, 5 V, 3,3 V y GND, y qué se une en cada uno" width="560"></p>
+
 | Empalme | Une |
 |---|---|
 | **5 V** | S3 `5V` · C5 `5V` · GPS `VCC` |
@@ -64,12 +73,7 @@ La serigrafía de la placa dice D0, D1… Usá esos nombres.
 
 **El buzzer** pide más corriente de la que conviene sacar de un pin, así que lo maneja el transistor:
 
-```text
-3,3 V → buzzer (+)
-buzzer (−) → colector
-S3 D2 → 1 kΩ → base
-emisor → GND
-```
+<p align="center"><img src="../img/cables-buzzer.svg" alt="Emisor a GND, base a la S3 D2 con una resistencia de 1 kΩ, colector al negativo del buzzer y 3,3 V al positivo" width="560"></p>
 
 Con la cara plana del S8050 hacia vos y las patas para abajo, suele ser **emisor, base, colector**. Cambia según el fabricante: confirmalo en la hoja de datos del tuyo.
 

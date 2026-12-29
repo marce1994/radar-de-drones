@@ -3,7 +3,7 @@ name: Prueba con un drone real
 about: Contá si lo detectó o no. Los "no" sirven igual.
 title: "Prueba: [modelo de drone]"
 ---
-**Drone y control:**
+**Modelo exacto del drone y del control:**
 **¿Es tuyo o tenés permiso?**
 **Placa y antena:**
 **Lugar** (campo, ciudad, casa; sin dirección):

@@ -6,27 +6,21 @@ Windows 11 puede correr Ubuntu adentro (se llama WSL2) y pasarle el USB de la pl
 
 ## Una sola vez
 
-**1.** Abrí **PowerShell como administrador** e instalá Ubuntu. Reiniciá si te lo pide y elegí usuario y contraseña:
+**1.** En el menú Inicio escribí *PowerShell*, hacé clic derecho y elegí **Ejecutar como administrador**. Ahí instalá Ubuntu:
 
 ```powershell
 wsl --install -d Ubuntu-24.04
 ```
 
-**2.** En la misma PowerShell, instalá el programa que comparte el USB. Cerrala y volvé a abrirla:
+Reiniciá si te lo pide. Después elegí un usuario y una contraseña: mientras la escribís **no se ve nada**, es normal.
+
+**2.** Abrí **otra** PowerShell como administrador e instalá el programa que comparte el USB. Cuando termine, cerrala:
 
 ```powershell
 winget install --interactive --exact dorssel.usbipd-win
 ```
 
-**3.** Abrí **Ubuntu** desde el menú Inicio y bajá este repo ahí adentro:
-
-```bash
-cd ~
-git clone https://github.com/marce1994/radar-de-drones
-cd radar-de-drones
-```
-
-**4.** Hacé el paso 1 de [Cargar los programas](../README.md#cargar-los-programas), dentro de Ubuntu. Donde dice cerrar sesión, corré `wsl --shutdown` en PowerShell y abrí Ubuntu de nuevo.
+**3.** Abrí **Ubuntu** desde el menú Inicio y hacé ahí el paso 1 de [Cargar los programas](../README.md#cargar-los-programas). Donde dice cerrar sesión, corré `wsl --shutdown` en PowerShell y abrí Ubuntu de nuevo.
 
 ## Cada vez que enchufás una placa
 
@@ -36,7 +30,7 @@ Dejá la ventana de Ubuntu abierta. En PowerShell **como administrador**:
 usbipd list
 ```
 
-Buscá la línea que aparece al enchufar la placa (suele decir *USB JTAG/serial debug unit*, con `303a:1001`) y anotá su BUSID, por ejemplo `2-1`:
+Buscá la línea que aparece al enchufar la placa (suele decir *USB JTAG/serial debug unit*, con `303a:1001`) y anotá su BUSID, el número del principio. En estos comandos, **cambiá `2-1` por el tuyo**:
 
 ```powershell
 usbipd bind --busid 2-1

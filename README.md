@@ -122,7 +122,7 @@ El paso 2 es el que nadie probó todavía. Si no ves nada, **frená ahí y conta
 
 | Componente | Qué verificar | Link |
 |---|---|---|
-| Seeed XIAO ESP32-C5 | Que sea **C5**. Si no hay stock, esperá: C3 y C6 no sirven | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA86482731) |
+| Seeed XIAO ESP32-C5 | Que sea **C5**. Si no hay stock, esperá: C3 y C6 no sirven | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA86482731?matt_tool=76323530&matt_word=radar) |
 | Antena SMA 2,4 **y 5,8** GHz con pigtail IPEX a SMA hembra | Las dos bandas, antena con pin al centro (SMA, no RP-SMA) y conector **IPEX1 o U.FL**, no IPEX4 | [Starware](https://tienda.starware.com.ar/producto/antena-banda-dual-starware-5dbi-2458-g-pigtail-ipex-sma-esp32-c5/) |
 
 Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C5 viene con una antenita plana de dos bandas. Si la tuya la trae, debería alcanzar para probar de cerca y podés dejar la SMA y el pigtail para después.
@@ -134,18 +134,18 @@ Y un cable USB-C **de datos**: los que solo cargan no sirven. Según Seeed, la C
 
 | Componente | Qué verificar | Link |
 |---|---|---|
-| Seeed XIAO ESP32-S3 **Plus** | Versión Plus | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA2099719865) |
-| Pantalla redonda 1,28" GC9A01 | 240 × 240, placa con las medidas de la Waveshare 1.28 | [Mercado Libre](https://www.mercadolibre.com.ar/pantalla-redonda-display-tft-128p-240x240-rgb-arduino/up/MLAU406990982) |
-| GPS GY-NEO6MV2 | Antena cerámica de 25 × 25 mm | [Mercado Libre](https://www.mercadolibre.com.ar/modulo-gps-gy-neo6mv2-con-antena-gy-neo-6mv2-arduino/up/MLAU1169686533) |
-| Buzzer **activo** | Que funcione a 3,3 V | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA46750439) |
-| Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283) |
+| Seeed XIAO ESP32-S3 **Plus** | Versión Plus | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA2099719865?matt_tool=76323530&matt_word=radar) |
+| Pantalla redonda 1,28" GC9A01 | 240 × 240, placa con las medidas de la Waveshare 1.28 | [Mercado Libre](https://www.mercadolibre.com.ar/pantalla-redonda-display-tft-128p-240x240-rgb-arduino/up/MLAU406990982?matt_tool=76323530&matt_word=radar) |
+| GPS GY-NEO6MV2 | Antena cerámica de 25 × 25 mm | [Mercado Libre](https://www.mercadolibre.com.ar/modulo-gps-gy-neo6mv2-con-antena-gy-neo-6mv2-arduino/up/MLAU1169686533?matt_tool=76323530&matt_word=radar) |
+| Buzzer **activo** | Que funcione a 3,3 V | [Mercado Libre](https://www.mercadolibre.com.ar/p/MLA46750439?matt_tool=76323530&matt_word=radar) |
+| Pulsador metálico de 12 mm | **Momentáneo**, sin traba ni retención | [Mercado Libre](https://www.mercadolibre.com.ar/pulsador-metalico-12mm-led-azul-universal-divaio/up/MLAU6289469283?matt_tool=76323530&matt_word=radar) |
 | Antena magnética (opcional) | SMA macho, 2,4 y 5,8 GHz, cable de 1 m o menos: uno de 3 m se come casi toda la ventaja | No encontramos una para recomendar |
 
 Además: transistor S8050, resistencia de 1 kΩ, 6 insertos M2 × 3, 6 tornillos M2 × 4, 4 M2 × 6 fresados, cable fino, termocontraíble y ~46 g de ASA.
 
 En diciembre de 2026, los componentes salían unos **$35.000** la primera tabla y **$150.000** todo, sin envíos, impresión ni herramientas.
 
-<sub>Son links comunes: no cobro comisión. Son publicaciones de otros, vistas en diciembre de 2026: antes de pagar, compará con la columna «Qué verificar».</sub>
+<sub>Los links de Mercado Libre son de referido: si comprás desde ahí, me llevo una comisión y a vos te sale lo mismo. Son publicaciones de otros, vistas en diciembre de 2026: antes de pagar, compará con la columna «Qué verificar».</sub>
 
 ## Cargar los programas
 

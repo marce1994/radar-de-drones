@@ -26,6 +26,7 @@ struct rc {
 	uint32_t mute_until; bool muted;
 	int beeps;                    /* pending beeps, consumed by the caller */
 	uint32_t pending_id;          /* id of the frame that came just before its DET line */
+	bool pending_exact;           /* ... and the DET line has to carry that same id */
 	int demo;                     /* next step of the demo; 0: not running */
 };
 struct rc_buf { char s[1024]; size_t n; bool skip; };  /* a line being received */

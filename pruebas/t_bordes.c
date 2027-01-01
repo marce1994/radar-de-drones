@@ -107,11 +107,23 @@ int main(void)
 	sane = true; for (size_t n = 0; n < 182; n++) { rc_init(&R); strcpy(cut, frame(0xdeadbeef, false)); cut[n] = cut[n] == '3' ? '4' : '3'; if (cut[n] != frame(0xdeadbeef, false)[n]) line(cut, 1); sane &= rc_count(&R) == 0; }
 	t("cuadro con una cifra cambiada en cualquier lugar: se descarta", sane);
 	rc_init(&R); strcpy(cut, frame(5, false)); cut[30] = cut[30] == '3' ? '4' : '3'; line(cut, 1); line(det(5, 9), 2); t("... y el drone se ve igual por su DET", rc_count(&R) == 1 && R.t[0].id == 5);
+	/* dos drones y se pierde un DET en el cable */
+	rc_init(&R); line(frame(7, false), 1); line(det(7, 9), 2); line(frame(8, false), 100); line(empty(7, 9), 200); line(det(7, 9), 201);
+	t("se pierde el DET de uno y sigue el EMPTY del otro: quedan los dos", rc_count(&R) == 2 && R.t[0].id == 7 && R.t[1].id == 8);
+	rc_init(&R); line(frame(7, false), 1); line(det(7, 9), 2); line(frame(8, false), 100); line(det(7, 9), 200);
+	t("se pierden un DET y el cuadro siguiente: quedan los dos", rc_count(&R) == 2 && R.t[0].id == 7 && R.t[1].id == 8);
+	/* drone sin ID: la C5 le inventa uno (ffff0001...) y vuelve a empezar la cuenta cuando se reinicia */
+	rc_init(&R); la = 35.7; for (int s = 0; s < 700; s++, la += 27 / 111000.) { now = 1000 + 1000 * (uint32_t)s; rc_nmea(&R, rmc(la, 58.5, 'A')); if (s < 60 || s > 400) { line(empty(0xffff0001, 9), now); line(det(0xffff0001, 9), now); } else rc_tick(&R, now); }
+	t("dos drones sin ID con el mismo número inventado: no dice que te sigue", rc_count(&R) == 1 && !follow());
 	/* la radio se muere */
 	rc_init(&R); rc_tick(&R, 60000); t("la radio nunca habló: no suena", !R.beeps);
 	line("STAT {\"t_s\":1}\r", 1000); rc_tick(&R, 20000); t("20 s callada: todavía no", !R.beeps);
 	rc_tick(&R, 27000); beeps = R.beeps; R.beeps = 0; for (uint32_t k = 27000; k < 90000; k += 100) rc_tick(&R, k); t("más de 25 s callada: 2 pitidos, una sola vez", beeps == 2 && !R.beeps);
 	line("STAT {\"t_s\":1}\r", 90000); rc_tick(&R, 120000); t("volvió y se calló otra vez: avisa de nuevo", R.beeps == 2);
+	rc_init(&R); line("STAT {\"t_s\":1}\r", 1000); for (uint32_t k = 1; k < 30; k++) rc_tick(&R, 1000 + k * 86400000); t("la radio muerta sigue muerta a los 29 días", !rc_radio_ok(&R, 1000 + 29u * 86400000));
+	rc_init(&R); line("PRES {\"hit\":2,\"rho\":300}\r", 1000); line("PRES {\"hit\":2,\"rho\":300}\r", 2000); for (uint32_t k = 1; k < 30; k++) rc_tick(&R, k * 86400000);
+	line("PRES {\"hit\":2,\"rho\":300}\r", 29u * 86400000 + 1); t("dos avisos de hace 29 días no cuentan para la alarma de hoy", !R.pres);
+	rc_init(&R); line("PRES {\"hit\":1,\"rho\":1e30}\r", 1); t("puntaje disparatado: no se usa", R.pres_rho == 0);
 	/* silencio */
 	rc_init(&R); rc_button(&R, w); rc_tick(&R, w + 500000); t("silencio a través del desborde", R.muted); rc_tick(&R, w + RC_MUTE_MS); t("... y vence", !R.muted);
 	/* basura */

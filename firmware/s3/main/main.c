@@ -27,6 +27,7 @@
 #define C5_BAUD 1000000
 #define ROTATE_180 1 /* the module is mounted upside down in the case */
 #define C5_START "CFG out=all stat=1\n" /* also makes the C5 answer on this UART instead of USB */
+#define C5_LISTEN "DRONEID\n"
 
 static spi_device_handle_t lcd;
 static struct rc R;
@@ -97,7 +98,12 @@ static void feed(uart_port_t u, struct rc_buf *l, void (*f)(const char *, uint32
 	while ((k = uart_read_bytes(u, in, sizeof(in), 0)) > 0)
 		for (int i = 0; i < k; i++) if (rc_feed(l, (char)in[i])) f(l->s, now);
 }
-static void on_c5(const char *s, uint32_t now) { rc_line(&R, s, now); }
+static void on_c5(const char *s, uint32_t now)
+{
+	rc_line(&R, s, now);
+	/* a command garbled on the wire takes the C5 out of the receiver: it still answers CFG, but it is not listening */
+	if (!strncmp(s, "CFG {", 5) && strstr(s, "\"rx\":0")) uart_write_bytes(UART_NUM_1, C5_LISTEN, strlen(C5_LISTEN));
+}
 static void on_gps(const char *s, uint32_t now) { (void)now; rc_nmea(&R, s); }
 static void drop(const char *s, uint32_t now) { (void)s; (void)now; }
 static void buzz(bool on) { gpio_set_level(P_BUZ, on); } /* active buzzer: it only needs power */

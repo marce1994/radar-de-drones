@@ -76,7 +76,8 @@ void rc_line(struct rc *r, const char *l, uint32_t now)
 		}
 		if (n != 2 * ((size_t)b[0] + 3) || crc) { r->pending_id = 0; return; } /* cut, merged or damaged: it would invent a drone. Its DET line still counts */
 		r->radio_ms = now; r->radio_seen = true; r->radio_lost = false;
-		if (!memcmp(b + 2, "INFP", 4) || !memcmp(b + 2, "CRYP", 4)) id = (uint32_t)b[6] << 24 | (uint32_t)b[7] << 16 | (uint32_t)b[8] << 8 | b[9];
+		r->pending_exact = !memcmp(b + 2, "INFP", 4) || !memcmp(b + 2, "CRYP", 4);
+		if (r->pending_exact) id = (uint32_t)b[6] << 24 | (uint32_t)b[7] << 16 | (uint32_t)b[8] << 8 | b[9];
 		else { id = 2166136261u; for (int i = 7; i < 23; i++) id = (id ^ b[i]) * 16777619u; } /* older models: hash of the serial */
 		r->pending_id = id;
 		seen(r, id, 0, NAN, now);
@@ -86,7 +87,7 @@ void rc_line(struct rc *r, const char *l, uint32_t now)
 		if (hexkey(l, "\"id4\":\"", &id) && num(l, "\"status\":", &v) && v == 0 && num(l, "\"snr_db\":", &v)) {
 			/* for an older model the DET id is not the serial hash: use the frame that came just before, or, if it
 			 * got lost, the drone that the C5 already called like this */
-			uint32_t k = r->pending_id;
+			uint32_t k = r->pending_exact && r->pending_id != id ? 0 : r->pending_id; /* 0: that frame was from another drone */
 			for (int i = 0; i < RC_MEM && !k; i++) if (r->t[i].used && r->t[i].alias == id) k = r->t[i].id;
 			struct rc_track *const o = find(r, id);
 			if (o && k && k != id) memset(o, 0, sizeof(*o)); /* it was here under the short name: one drone, not two */
@@ -94,6 +95,7 @@ void rc_line(struct rc *r, const char *l, uint32_t now)
 		}
 		r->pending_id = 0;
 	} else if (!strncmp(l, "EMPTY {", 7)) {
+		r->pending_id = 0; /* the DET line that comes now is for this one */
 		if (hexkey(l, "\"trk\":\"", &id)) { /* the C5 still follows a drone it already told us about: never a new one */
 			const float s = num(l, "\"snr_db\":", &v) && v >= 0 ? v : NAN;
 			for (int i = 0; i < RC_MEM; i++) if (r->t[i].used && (r->t[i].id == id || r->t[i].alias == id)) { seen(r, r->t[i].id, 0, s, now); break; }
@@ -102,7 +104,7 @@ void rc_line(struct rc *r, const char *l, uint32_t now)
 		if (num(l, "\"hit\":", &v) && v >= 1) {
 			for (int i = RC_PRES_ON - 1; i > 0; i--) r->pres_ms[i] = r->pres_ms[i - 1];
 			r->pres_ms[0] = now ? now : 1;
-			if (num(l, "\"rho\":", &v)) r->pres_rho = (int)v;
+			if (num(l, "\"rho\":", &v) && v >= 0 && v <= 1000) r->pres_rho = (int)v;
 			if (!r->pres && r->pres_ms[RC_PRES_ON - 1] && since(r->pres_ms[RC_PRES_ON - 1], now) < RC_PRES_WIN_MS) {
 				r->pres = true;
 				if (!rc_count(r)) beep(r, 1);
@@ -132,14 +134,15 @@ void rc_tick(struct rc *r, uint32_t now)
 	for (int i = 0; i < RC_MEM; i++) if (r->t[i].id) {
 		const uint32_t away = since(r->t[i].last_ms, now);
 		if (away > RC_LOST_MS) r->t[i].used = false;
-		if (away > RC_FORGET_MS) r->t[i].id = 0;
+		/* ffffNNNN: a number the C5 makes up for a drone without id, and reuses after a restart. Not worth remembering */
+		if (away > (r->t[i].id >> 16 == 0xffff ? RC_LOST_MS : RC_FORGET_MS)) r->t[i].id = 0;
 	}
 	if (r->radio_seen && !r->radio_lost && !rc_radio_ok(r, now)) { r->radio_lost = true; beep(r, 2); } /* a silent radar is not a clear sky */
-	if (r->pres && since(r->pres_ms[0], now) > RC_PRES_OFF_MS) { r->pres = false; memset(r->pres_ms, 0, sizeof(r->pres_ms)); }
+	if (r->pres_ms[0] && since(r->pres_ms[0], now) > RC_PRES_OFF_MS) { r->pres = false; memset(r->pres_ms, 0, sizeof(r->pres_ms)); }
 	if (r->muted && (int32_t)(now - r->mute_until) >= 0) r->muted = false;
 }
 int rc_count(const struct rc *r) { int n = 0; for (int i = 0; i < RC_MEM; i++) n += r->t[i].used; return n; }
-bool rc_radio_ok(const struct rc *r, uint32_t now) { return r->radio_seen && since(r->radio_ms, now) < RC_RADIO_MS; }
+bool rc_radio_ok(const struct rc *r, uint32_t now) { return r->radio_seen && !r->radio_lost && since(r->radio_ms, now) < RC_RADIO_MS; }
 bool rc_feed(struct rc_buf *b, char c)
 {
 	if (c == '\n') {

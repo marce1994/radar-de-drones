@@ -31,7 +31,7 @@ trk=None; ndec=0; t=.37; k=3
 while t<T:
     m=CYC[k%7]; sn=snr(t,m); srch=ALL[int(t/(4.6/.6))%8]; lk=trk is not None and t-trk<18
     if lk or (srch==m and rng.random()<.1):
-        st=1800 if lk else int(rng.integers(0,3500)); w=capture(rng,b20,st,sn); r=find(w); h=None
+        st=1800 if lk else int(rng.integers(0,3500)); w=capture(rng,b20,st,sn); r=find_c5(w); h=None
         if r.found and r.full: h=r.hint20
         else:
             s=sens(w)

@@ -55,6 +55,8 @@ def main():
         for b in lineas:
             linea = b.decode("ascii", "replace").strip()
             texto = traducir(linea)
+            if linea.startswith("CFG {") and dato(linea, "rx") == "0":  # quedó en modo comandos: que vuelva a escuchar
+                puerto.write(b"DRONEID\n")
             if texto or HEX.fullmatch(linea):
                 viva = True
             if texto:

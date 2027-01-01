@@ -6,7 +6,7 @@ for snr in S:
     n=60; f=d=dd=s=sr=fr=0
     L.c5d_set_noise(0); [find(capture(rng,None,0,0)) for _ in range(20)]
     for i in range(n):
-        b,full=B[i%12]; w=capture(rng,b,1800,snr,multi=multi); r=find(w); f+=r.found
+        b,full=B[i%12]; w=capture(rng,b,1800,snr,multi=multi); r=find_c5(w); f+=find(w).found
         if r.found and r.full: q=dec(w,r.hint20); d+=q.status==0 and bytes(q.block)==full
         q=dec(w,1800); dd+=q.status==0 and bytes(q.block)==full; s+=sens(w).found>0
         # search: burst anywhere touching the capture (start uniform in -12865..16380)

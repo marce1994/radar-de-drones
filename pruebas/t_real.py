@@ -13,7 +13,7 @@ for name in('mini2_sm','mavic_air_2'):
         for df in np.arange(-60e3,61e3,30e3):
             a0=max(0,a-4500); z=x[a0:a0+41500]; z=np.r_[z,np.zeros(max(0,41500-len(z)))]; z=z*np.exp(-2j*np.pi*(fc+df-0.5e6)/50e6*np.arange(len(z))); y=resample_poly(z,2,5)[:16380]; y=np.r_[y,np.zeros(16380-len(y))]
             if np.count_nonzero(y)<16380: y=y+1e-4*(rng.normal(size=16380)+1j*rng.normal(size=16380))
-            w=words(y); L.c5d_set_noise(0); find(w); r=find(w); s=sens_ex(w)
+            w=words(y); L.c5d_set_noise(0); find_c5(w); r=find_c5(w); s=sens_ex(w)
             for h in ((r.hint20,) if r.found else ())+(int((a-a0)*.4),int((a-a0)*.4)-1438):
                 q=dec(w,h)
                 if q.status==0: res.append((bytes(q.block),round(q.snr,1)));break
@@ -21,4 +21,4 @@ for name in('mini2_sm','mavic_air_2'):
             if res: break
         ok+=bool(res); fo+=f0; se+=s0
         print(name,round(d),'us','fc %.2f'%(fc/1e6),'found',f0,'sens',s0,s.rho,s.ref,'dec',bool(res), (res[0][0][:2].hex(),res[0][1]) if res else q.status)
-    print('=>',name,'rafagas',k,'stock',fo,'sens',se,'decodificadas',ok)
+    print('=>',name,'rafagas',k,'rafagas que ve',fo,'sens',se,'decodificadas',ok)

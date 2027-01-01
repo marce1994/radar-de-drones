@@ -50,6 +50,7 @@ def main():
                 if not bien:
                     malas.append(cmd)
                 time.sleep(0.5)
+            puerto.write(b"DRONEID\n")  # las pruebas la sacan del modo escucha: que vuelva
     except (serial.SerialException, OSError) as e:
         if "ermission" in str(e):
             sys.exit("Sin permiso para usar el puerto:  sudo usermod -aG dialout $USER   y reiniciá la sesión.")

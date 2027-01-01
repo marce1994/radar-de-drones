@@ -42,13 +42,15 @@ static void bench_air(unsigned n) {
 		for (unsigned k = 0; k < n; k++) {
 			if (!did_capture(DID_RATE, 0, &ts)) continue;
 			if (got++ < 8) { c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &a); continue; } /* aprende el ruido del canal */
-			const int x = c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &a), y = c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &b, did.mem); calls += c5d_exact;
+			/* primero el rapido: el exacto le pasaria el ruido y la continua de esta misma captura */
+			const int y = c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &b, did.mem); calls += c5d_exact;
+			const int x = c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &a);
 			e += x > 0; f += y > 0; full += x > 0 && a.full; lost += x > 0 && !y; lostfull += x > 0 && a.full && !y; extra += y > 0 && !x;
 			const int p = sens_find(IQ_BUFFER, did.mem, &s), q = sens_find_fast(IQ_BUFFER, did.mem, &s, SENS_15 | SENS_30); we += p > 0; wf += q > 0; wl += p > 0 && !q; wc += sens_exact;
 			if (!(k & 15)) vTaskDelay(1);
 		}
 		bench_say("BENCH D mhz=%u n=%u fuerte: exacto=%u completas=%u rapido=%u perdidas=%u perdidas_completas=%u nuevas=%u analisis=%u | debil: exacto=%u rapido=%u perdidas=%u analisis=%u\n",
-			k_did_mhz[ch], got, e, full, f, lost, lostfull, extra, calls, we, wf, wl, wc);
+			k_did_mhz[ch], got > 8 ? got - 8 : 0, e, full, f, lost, lostfull, extra, calls, we, wf, wl, wc);
 	}
 }
 

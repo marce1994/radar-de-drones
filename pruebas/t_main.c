@@ -28,7 +28,7 @@ typedef struct { size_t length; const void *tx_buffer; } spi_transaction_t;
 static int64_t us, fin_us; static jmp_buf salir;
 static int level[64]; static uint64_t outs;
 static char rx[3][8192]; static size_t rxn[3]; static int pines[3][2], baud[3];
-static int pitidos, pedidos; static int64_t buz_on;
+static int pitidos, pedidos, arranques; static int64_t buz_on;
 static void (*guion)(void);                       /* se llama cada vez que el programa mira la hora */
 static uint8_t ram[240 * 240 * 2]; static size_t rp; static int ult_cmd, cuadros, spi_hz, inicio[64], ninicio;
 static bool grande;
@@ -43,7 +43,7 @@ static int gpio_get_level(int p) { return level[p]; }
 static int uart_driver_install(int u, int r, int t, int q, void *h, int f) { (void)u; (void)t; (void)q; (void)h; (void)f; return r <= 128; }
 static int uart_param_config(int u, const uart_config_t *c) { baud[u] = c->baud_rate; return 0; }
 static int uart_set_pin(int u, int t, int r, int a, int b) { (void)a; (void)b; pines[u][0] = t; pines[u][1] = r; return 0; }
-static int uart_write_bytes(int u, const char *s, size_t n) { (void)n; if (u == 1 && !strcmp(s, "CFG out=all stat=1\n")) pedidos++; us += 200; return (int)n; }
+static int uart_write_bytes(int u, const char *s, size_t n) { (void)n; if (u == 1 && !strcmp(s, "CFG out=all stat=1\n")) pedidos++; if (u == 1 && !strcmp(s, "DRONEID\n")) arranques++; us += 200; return (int)n; }
 static int uart_read_bytes(int u, void *b, size_t n, int t)
 {
 	(void)t; if (n > rxn[u]) n = rxn[u];
@@ -85,7 +85,7 @@ static void mirar(void)
 }
 static void correr(void (*g)(void), double s)
 {
-	us = 0; fin_us = (int64_t)(s * 1e6); guion = g; prox = prox2 = 0; pitidos = pedidos = visto_pedidos = sin_radio = perdidos = max_n = cuadros = ninicio = 0;
+	us = 0; fin_us = (int64_t)(s * 1e6); guion = g; prox = prox2 = 0; pitidos = pedidos = arranques = visto_pedidos = sin_radio = perdidos = max_n = cuadros = ninicio = 0;
 	rxn[1] = rxn[2] = 0; c5_viva = false; memset(level, 0, sizeof(level)); level[P_BTN] = 1; outs = 0;
 	if (g) g();
 	if (!setjmp(salir)) app_main();
@@ -102,6 +102,13 @@ static void viaje(void)
 }
 static void quieta(void) { mirar(); if (pedidos && us >= prox) { prox = us + 10000000; dice(1, "STAT {\"t_s\":1}\r\n"); } }
 static void muere(void) { if (us < 15000000) viaje(); else mirar(); } /* la C5 se apaga a los 15 s */
+/* una orden rota por ruido sacó a la C5 del modo escucha: contesta los CFG, pero no recibe hasta que le digan DRONEID */
+static void parada(void)
+{
+	mirar();
+	if (pedidos > visto_pedidos) { visto_pedidos = pedidos; dice(1, arranques ? "CFG {\"fw\":\"x\",\"rx\":1}\r\n" : "CFG {\"fw\":\"x\",\"rx\":0}\r\n"); }
+	if (arranques && us >= prox) { prox = us + 10000000; dice(1, "STAT {\"t_s\":1}\r\n"); }
+}
 static void rebotes(void)
 {
 	static const int64_t p[] = {5000, 5003, 5006, 5900, 5903, 5908, 5915, 8000, 8004, 8009, 8300, 8305, 8311}; /* ms de cada cambio: dos pulsaciones con rebote */
@@ -132,6 +139,7 @@ int main(void)
 	t("el perro guardián está puesto y el ciclo le avisa varias veces por segundo", vigilado && max_sin_aviso < 500000);
 	correr(muere, 120);
 	t("se muere la C5: «Sin radio», 1 pitido del drone y 2 de aviso, una sola vez", sin_radio && pitidos == 3 && !level[P_BUZ]);
+	correr(parada, 60); t("C5 parada: la vuelve a arrancar, una sola vez", arranques == 1 && rc_radio_ok(&R, (uint32_t)(us / 1000)));
 	correr(rebotes, 12);
 	t("botón con rebotes: silencia y vuelve", perdidos != 100 && !R.muted);
 	correr(largo, 75);

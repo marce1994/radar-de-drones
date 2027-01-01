@@ -33,9 +33,18 @@ index 2393d7a..bba371d 100644
  # Version record reported by ESP-SDR's VERSION command: revision of this repository and build time.
  idf_build_get_property(python PYTHON)
 diff --git a/firmware/esp32c5/main/droneid_app.inc b/firmware/esp32c5/main/droneid_app.inc
-index c018d5a..82da56e 100644
+index c018d5a..8986feb 100644
 --- a/firmware/esp32c5/main/droneid_app.inc
 +++ b/firmware/esp32c5/main/droneid_app.inc
+@@ -53,7 +53,7 @@
+ #define DID_LEAD_NS 90000LL         /* capture starts 90 us before the predicted burst */
+ #define DID_PRETUNE_US 45000LL      /* tune this long before the slot (tuning takes up to ~28 ms at 5.8 GHz) */
+ #define DID_CONFLICT_NS 70000000LL  /* two slots closer than this: only one can be served */
+-#define DID_GUARD_US 120000LL       /* no decoding in search if the next predicted slot is closer than this */
++#define DID_GUARD_US 170000LL       /* no decoding in search if the next predicted slot is closer than this (it takes up to ~160 ms) */
+ #define DID_TIMEOUT_NS (4LL * DID_NSLOT * DID_SLOT_NS) /* 4 hop cycles without a packet: track lost */
+ #define DID_PROV_MISSES 3           /* provisional track: consecutive empty predicted captures tolerated */
+ #define DID_SAME_NS 400000LL        /* a detection within this of a track's grid belongs to that track */
 @@ -114,7 +114,7 @@ static bool did_rx;                   /* receiver running ("rx" field of CFG) */
  #define DID_CAP_GUARD 0x5a5aa5a5u
  static bool did_capture(unsigned divider, int64_t at_us, int64_t *t_start) {

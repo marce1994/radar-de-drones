@@ -1,5 +1,5 @@
 /* Corre el main.c REAL de la S3 en una PC, contra una placa inventada: reloj, puertos serie, botón, buzzer y pantalla.
- * No reemplaza a ESP-IDF ni a una placa: prueba la lógica del programa, no la electrónica. Ver s3.sh */
+ * No reemplaza a ESP-IDF ni a una placa: prueba la lógica del programa, no la electrónica. Ver rapidas.sh */
 #include <setjmp.h>
 #include <stdarg.h>
 #include <stdbool.h>
@@ -35,6 +35,9 @@ static bool grande;
 
 static int64_t esp_timer_get_time(void) { us += 40; if (us > fin_us) longjmp(salir, 1); if (guion) guion(); return us; }
 static void vTaskDelay(int t) { us += 1000LL * t; }
+static int vigilado, max_sin_aviso; static int64_t ult_aviso;
+static int esp_task_wdt_add(void *t) { (void)t; vigilado = 1; ult_aviso = us; return 0; }
+static int esp_task_wdt_reset(void) { if (us - ult_aviso > max_sin_aviso) max_sin_aviso = (int)(us - ult_aviso); ult_aviso = us; return 0; }
 static int gpio_config(const gpio_config_t *c) { if (c->mode == GPIO_MODE_OUTPUT) outs |= c->pin_bit_mask; return 0; }
 static int gpio_get_level(int p) { return level[p]; }
 static int uart_driver_install(int u, int r, int t, int q, void *h, int f) { (void)u; (void)t; (void)q; (void)h; (void)f; return r <= 128; }
@@ -98,6 +101,7 @@ static void viaje(void)
 	if (us >= prox) { prox += 640000; if (c5_viva) dice(1, "DET {\"t_us\":1,\"status\":0,\"id4\":\"5ec7a190\",\"snr_db\":14.0}\r\n"); }
 }
 static void quieta(void) { mirar(); if (pedidos && us >= prox) { prox = us + 10000000; dice(1, "STAT {\"t_s\":1}\r\n"); } }
+static void muere(void) { if (us < 15000000) viaje(); else mirar(); } /* la C5 se apaga a los 15 s */
 static void rebotes(void)
 {
 	static const int64_t p[] = {5000, 5003, 5006, 5900, 5903, 5908, 5915, 8000, 8004, 8009, 8300, 8305, 8311}; /* ms de cada cambio: dos pulsaciones con rebote */
@@ -125,6 +129,9 @@ int main(void)
 	t("7 min con un drone: el drone nunca se cae de la lista", !perdidos);
 	t("reinicio de la C5: nunca muestra «Sin radio» y le vuelve a pedir que hable", !sin_radio && pedidos >= 2 && pedidos <= 12);
 	t("suena 1 vez al aparecer y 3 al seguirte, nada más", pitidos == 4 && !level[P_BUZ] && R.t[0].follow);
+	t("el perro guardián está puesto y el ciclo le avisa varias veces por segundo", vigilado && max_sin_aviso < 500000);
+	correr(muere, 120);
+	t("se muere la C5: «Sin radio», 1 pitido del drone y 2 de aviso, una sola vez", sin_radio && pitidos == 3 && !level[P_BUZ]);
 	correr(rebotes, 12);
 	t("botón con rebotes: silencia y vuelve", perdidos != 100 && !R.muted);
 	correr(largo, 75);

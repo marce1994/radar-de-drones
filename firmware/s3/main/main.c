@@ -7,6 +7,7 @@
 #include "driver/uart.h"
 #include "esp_check.h"
 #include "esp_heap_caps.h"
+#include "esp_task_wdt.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -116,9 +117,11 @@ void app_main(void)
 	static struct rc_buf lc5, lgps;
 	uint32_t ask = 0, frame = 0, beep = 0; int left = 0; bool on = false, lit = false;
 	const uint32_t start = ms();
+	ESP_ERROR_CHECK(esp_task_wdt_add(NULL)); /* if the loop stops for 5 s, the board restarts */
 	bool demo = !gpio_get_level(P_BTN);      /* button held while powering up: show every screen once */
 	struct rc_key key = {demo, start};
 	for (;;) {
+		esp_task_wdt_reset();
 		const uint32_t now = ms();
 		feed(UART_NUM_1, &lc5, demo ? drop : on_c5, now);
 		feed(UART_NUM_2, &lgps, demo ? drop : on_gps, now);

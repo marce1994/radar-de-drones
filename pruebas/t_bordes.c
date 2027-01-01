@@ -1,4 +1,4 @@
-/* Casos borde de la lógica de la S3 (radar_core.c) y de las pantallas. Sólo necesita gcc: ver s3.sh */
+/* Casos borde de la lógica de la S3 (radar_core.c) y de las pantallas. Sólo necesita gcc: ver rapidas.sh */
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -12,11 +12,13 @@ static uint16_t fb[240 * 240 + 2]; /* un guardia en cada punta */
 static void line(const char *l, uint32_t now) { rc_line(&R, l, now); rc_tick(&R, now); }
 static const char *det(uint32_t id, double snr) { static char b[200]; snprintf(b, sizeof(b), "DET {\"t_us\":1,\"ch_mhz\":2414.5,\"timed\":1,\"status\":0,\"id4\":\"%08x\",\"snr_db\":%.1f}\r", id, snr); return b; }
 static const char *empty(uint32_t id, double snr) { static char b[200]; snprintf(b, sizeof(b), "EMPTY {\"t_us\":1,\"trk\":\"%08x\",\"snr_db\":%.1f}\r", id, snr); return b; }
-/* cuadro como lo manda la C5: largo, tipo, cuerpo y 2 bytes de CRC, en hexa */
+/* cuadro como lo manda la C5: largo, tipo, cuerpo y 2 bytes de CRC (el bajo primero), en hexa */
 static const char *frame(uint32_t id, bool old)
 {
 	static char s[200]; uint8_t b[91] = {0x58, 0x10, 'I', 'N', 'F', 'P', (uint8_t)(id >> 24), (uint8_t)(id >> 16), (uint8_t)(id >> 8), (uint8_t)id};
 	if (old) { b[2] = 2; b[3] = b[4] = b[5] = b[6] = 0; for (int i = 7; i < 23; i++) b[i] = (uint8_t)('A' + (id + (uint32_t)i) % 20); }
+	uint16_t c = 0x3692; for (int i = 0; i < 89; i++) { c ^= b[i]; for (int k = 0; k < 8; k++) c = (uint16_t)(c & 1 ? c >> 1 ^ 0x8408 : c >> 1); }
+	b[89] = (uint8_t)c; b[90] = (uint8_t)(c >> 8);
 	for (int i = 0; i < 91; i++) sprintf(s + 2 * i, "%02x", b[i]);
 	return strcat(s, "\r");
 }
@@ -28,7 +30,7 @@ static const char *rmc(double la, double lo, char st)
 	for (char *p = s + 1; *p; p++) c ^= (uint8_t)*p;
 	sprintf(s + strlen(s), "*%02X\r", c); return s;
 }
-static bool follow(void) { for (int i = 0; i < RC_MAX; i++) if (R.t[i].used && R.t[i].follow) return true; return false; }
+static bool follow(void) { for (int i = 0; i < RC_MEM; i++) if (R.t[i].used && R.t[i].follow) return true; return false; }
 static bool draw_ok(uint32_t now) { fb[0] = fb[240 * 240 + 1] = 0xbeef; rd_draw(fb + 1, &R, now); return fb[0] == 0xbeef && fb[240 * 240 + 1] == 0xbeef; }
 
 int main(void)
@@ -82,6 +84,34 @@ int main(void)
 	rc_init(&R); now = 1000; la = 35.7; beeps = 0;
 	for (int k = 0; k < 302; k++, now += 1000, la += 27 / 111000.) { rc_nmea(&R, rmc(la, 58.5, 'A')); if (k == 301) R.beeps = 0; line(frame(5, false), now); if (R.beeps == 3) { line(frame(0x77, false), now); beeps = R.beeps; } }
 	t("el aviso de «te sigue» no lo pisa un drone nuevo", beeps == 3);
+	/* el drone se pierde un rato (un edificio, un camión) y vuelve: es el mismo */
+	for (int hueco = 10; hueco <= 300; hueco += 145) { /* cada 3 min se corta 10, 155 y 300 s */
+		rc_init(&R); beeps = 0; int cuando = 0; la = 35.7;
+		for (int s = 0; s < 1500; s++, la += 27 / 111000.) {
+			now = 1000 + 1000 * (uint32_t)s; rc_nmea(&R, rmc(la, 58.5, 'A'));
+			if (s % (180 + hueco) < 180) line(frame(5, false), now); else rc_tick(&R, now);
+			beeps += R.beeps; R.beeps = 0; if (!cuando && follow()) cuando = s;
+		}
+		char n[90]; snprintf(n, sizeof(n), "se pierde %d s cada 3 min: «te sigue» igual (a los %d s)", hueco, cuando); t(n, cuando >= 300 && cuando < 660);
+		if (hueco == 10) t("... y no vuelve a sonar por cada corte corto", beeps == 4);
+	}
+	rc_init(&R); beeps = 0; for (int k = 0; k < 20; k++) { now = 1000 + 25000 * (uint32_t)k; line(frame(5, false), now); rc_tick(&R, now + 24000); beeps += R.beeps; R.beeps = 0; }
+	t("un drone que se lee cada 25 s: un solo pitido", beeps == 1);
+	rc_init(&R); line(frame(5, false), 1000); line("STAT {\"t_s\":1}\r", 199000); rc_tick(&R, 200000); t("fuera de la pantalla a los 20 s", rc_count(&R) == 0); R.beeps = 0; line(frame(5, false), 200001); t("vuelve después de 3 min: avisa otra vez", R.beeps == 1);
+	rc_init(&R); line(frame(5, false), 1000); rc_tick(&R, 1000 + RC_FORGET_MS + 1); t("a los 10 min se olvida", R.t[0].id == 0);
+	rc_init(&R); for (uint32_t k = 0; k < 40; k++) { now = 1000 + 30000 * k; line(frame(100 + k, false), now); rc_tick(&R, now + 25000); } line(frame(999, false), now + 25001);
+	t("40 drones seguidos: siempre hay lugar para el nuevo", rc_count(&R) == 1);
+	/* tramas dañadas */
+	rc_init(&R); snprintf(cut, 100, "%s", frame(3, true)); line(cut, 1); line(det(0x33440000, 15), 2); line(frame(3, true), 640); line(det(0x33440000, 15), 641);
+	t("modelo viejo con el primer cuadro cortado: un solo drone", rc_count(&R) == 1);
+	sane = true; for (size_t n = 0; n < 182; n++) { rc_init(&R); strcpy(cut, frame(0xdeadbeef, false)); cut[n] = cut[n] == '3' ? '4' : '3'; if (cut[n] != frame(0xdeadbeef, false)[n]) line(cut, 1); sane &= rc_count(&R) == 0; }
+	t("cuadro con una cifra cambiada en cualquier lugar: se descarta", sane);
+	rc_init(&R); strcpy(cut, frame(5, false)); cut[30] = cut[30] == '3' ? '4' : '3'; line(cut, 1); line(det(5, 9), 2); t("... y el drone se ve igual por su DET", rc_count(&R) == 1 && R.t[0].id == 5);
+	/* la radio se muere */
+	rc_init(&R); rc_tick(&R, 60000); t("la radio nunca habló: no suena", !R.beeps);
+	line("STAT {\"t_s\":1}\r", 1000); rc_tick(&R, 20000); t("20 s callada: todavía no", !R.beeps);
+	rc_tick(&R, 27000); beeps = R.beeps; R.beeps = 0; for (uint32_t k = 27000; k < 90000; k += 100) rc_tick(&R, k); t("más de 25 s callada: 2 pitidos, una sola vez", beeps == 2 && !R.beeps);
+	line("STAT {\"t_s\":1}\r", 90000); rc_tick(&R, 120000); t("volvió y se calló otra vez: avisa de nuevo", R.beeps == 2);
 	/* silencio */
 	rc_init(&R); rc_button(&R, w); rc_tick(&R, w + 500000); t("silencio a través del desborde", R.muted); rc_tick(&R, w + RC_MUTE_MS); t("... y vence", !R.muted);
 	/* basura */

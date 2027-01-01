@@ -4,8 +4,11 @@
 #include <stdbool.h>
 #include <stddef.h>
 #include <stdint.h>
-#define RC_MAX 4
-#define RC_LOST_MS 20000        /* the C5 drops a track after ~18 s */
+#define RC_MAX 4                /* drones on screen */
+#define RC_MEM 12               /* drones remembered, on screen or not */
+#define RC_LOST_MS 20000        /* off the screen: the C5 drops a track after ~18 s */
+#define RC_AGAIN_MS 60000       /* away for longer than this: it beeps again when it comes back */
+#define RC_FORGET_MS 600000     /* a drone that hides behind a building is still the same one: needed for "is following" */
 #define RC_RADIO_MS 25000       /* no line at all from the C5 for this long: radio fault */
 #define RC_PRES_ON 3            /* presence hits ... */
 #define RC_PRES_WIN_MS 6000     /* ... within this time */
@@ -13,11 +16,12 @@
 #define RC_FOLLOW_MS 300000     /* "is following": same id for 5 min ... */
 #define RC_FOLLOW_M 3000        /* ... and 3 km. First guess, to be tuned on the road */
 #define RC_MUTE_MS 600000
+/* id 0: free place. used: on the screen now; if not, only remembered */
 struct rc_track { bool used; uint32_t id, alias, first_ms, last_ms; float snr; double lat0, lon0; bool follow, gps; };
 struct rc {
-	struct rc_track t[RC_MAX];
+	struct rc_track t[RC_MEM];
 	uint32_t pres_ms[RC_PRES_ON]; bool pres; int pres_rho;
-	uint32_t radio_ms; bool radio_seen;
+	uint32_t radio_ms; bool radio_seen, radio_lost;
 	double lat, lon; bool gps;
 	uint32_t mute_until; bool muted;
 	int beeps;                    /* pending beeps, consumed by the caller */

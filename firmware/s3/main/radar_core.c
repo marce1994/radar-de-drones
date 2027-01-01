@@ -27,21 +27,31 @@ static float dist_m(double la, double lo, double lb, double lp)
 	const float k = 0.0174533f, x = (float)(lp - lo) * k * cosf((float)la * k), y = (float)(lb - la) * k;
 	return 6371000.0f * sqrtf(x * x + y * y);
 }
+/* CRC-16 of a DJI frame (X-25 polynomial, its own start value): 0 over the whole frame, CRC included, if it arrived intact */
+#define CRC_INIT 0x3692
+static uint16_t crc16(uint16_t c, uint8_t b) { c ^= b; for (int i = 0; i < 8; i++) c = (uint16_t)(c & 1 ? c >> 1 ^ 0x8408 : c >> 1); return c; }
+static struct rc_track *find(struct rc *r, uint32_t id) { for (int i = 0; i < RC_MEM; i++) if (r->t[i].id == id) return &r->t[i]; return NULL; }
 static void beep(struct rc *r, int n) { if (!r->muted && r->beeps < n) r->beeps = n; }
 /* snr: NAN if the line does not carry it. alias: how the C5 calls this track in its EMPTY lines, or 0 */
 static void seen(struct rc *r, uint32_t id, uint32_t alias, float snr, uint32_t now)
 {
-	struct rc_track *t = NULL;
+	if (!id) return;
+	struct rc_track *t = find(r, id);
 	if (snr < -20) snr = -20;
 	if (snr > 60) snr = 60;
-	for (int i = 0; i < RC_MAX; i++) if (r->t[i].used && r->t[i].id == id) t = &r->t[i];
-	if (!t) {
-		for (int i = 0; i < RC_MAX && !t; i++) if (!r->t[i].used) t = &r->t[i];
-		if (!t) return; /* a 5th drone waits for a free place: swapping would beep on every message */
-		memset(t, 0, sizeof(*t));
-		t->used = true; t->id = id; t->first_ms = now; t->snr = isnan(snr) ? 8 : snr;
-		t->gps = r->gps; t->lat0 = r->lat; t->lon0 = r->lon;
-		beep(r, 1);
+	if (!t || !t->used) {
+		if (rc_count(r) >= RC_MAX) return; /* a 5th drone waits for a free place: swapping would beep on every message */
+		if (!t) {
+			for (int i = 0; i < RC_MEM; i++) { /* a free place, or the one that has been away the longest */
+				struct rc_track *const q = &r->t[i];
+				if (!q->used && (!t || (t->id && (!q->id || since(q->last_ms, now) > since(t->last_ms, now))))) t = q;
+			}
+			memset(t, 0, sizeof(*t));
+			t->id = id; t->first_ms = now;
+			t->gps = r->gps; t->lat0 = r->lat; t->lon0 = r->lon;
+			beep(r, 1);
+		} else if (since(t->last_ms, now) > RC_AGAIN_MS) beep(r, t->follow ? 3 : 1);
+		t->used = true; t->snr = isnan(snr) ? 8 : snr;
 	}
 	if (alias) t->alias = alias;
 	if (!isnan(snr)) t->snr += 0.35f * (snr - t->snr);
@@ -58,11 +68,14 @@ void rc_line(struct rc *r, const char *l, uint32_t now)
 	size_t n = 0;
 	while (hexv(l[n]) >= 0) n++;
 	if (n >= 40 && n % 2 == 0 && (l[n] == 0 || l[n] == '\r')) { /* frame: length, type, body, CRC-16 */
-		uint8_t b[24];
-		for (int i = 0; i < 20; i++) b[i] = (uint8_t)(hexv(l[2 * i]) << 4 | hexv(l[2 * i + 1]));
-		for (int i = 20; i < 24; i++) b[i] = (size_t)(2 * i + 1) < n ? (uint8_t)(hexv(l[2 * i]) << 4 | hexv(l[2 * i + 1])) : 0;
-		if (n != 2 * ((size_t)b[0] + 3)) return; /* cut or merged line */
-		r->radio_ms = now; r->radio_seen = true;
+		uint8_t b[24] = {0}; uint16_t crc = CRC_INIT;
+		for (size_t i = 0; i < n / 2; i++) {
+			const uint8_t v = (uint8_t)(hexv(l[2 * i]) << 4 | hexv(l[2 * i + 1]));
+			if (i < sizeof(b)) b[i] = v;
+			crc = crc16(crc, v);
+		}
+		if (n != 2 * ((size_t)b[0] + 3) || crc) { r->pending_id = 0; return; } /* cut, merged or damaged: it would invent a drone. Its DET line still counts */
+		r->radio_ms = now; r->radio_seen = true; r->radio_lost = false;
 		if (!memcmp(b + 2, "INFP", 4) || !memcmp(b + 2, "CRYP", 4)) id = (uint32_t)b[6] << 24 | (uint32_t)b[7] << 16 | (uint32_t)b[8] << 8 | b[9];
 		else { id = 2166136261u; for (int i = 7; i < 23; i++) id = (id ^ b[i]) * 16777619u; } /* older models: hash of the serial */
 		r->pending_id = id;
@@ -71,14 +84,19 @@ void rc_line(struct rc *r, const char *l, uint32_t now)
 	}
 	if (!strncmp(l, "DET {", 5)) {
 		if (hexkey(l, "\"id4\":\"", &id) && num(l, "\"status\":", &v) && v == 0 && num(l, "\"snr_db\":", &v)) {
-			/* for an older model the DET id is not the serial hash: use the frame that came just before */
-			seen(r, r->pending_id ? r->pending_id : id, id, v, now);
+			/* for an older model the DET id is not the serial hash: use the frame that came just before, or, if it
+			 * got lost, the drone that the C5 already called like this */
+			uint32_t k = r->pending_id;
+			for (int i = 0; i < RC_MEM && !k; i++) if (r->t[i].used && r->t[i].alias == id) k = r->t[i].id;
+			struct rc_track *const o = find(r, id);
+			if (o && k && k != id) memset(o, 0, sizeof(*o)); /* it was here under the short name: one drone, not two */
+			seen(r, k ? k : id, id, v, now);
 		}
 		r->pending_id = 0;
 	} else if (!strncmp(l, "EMPTY {", 7)) {
 		if (hexkey(l, "\"trk\":\"", &id)) { /* the C5 still follows a drone it already told us about: never a new one */
 			const float s = num(l, "\"snr_db\":", &v) && v >= 0 ? v : NAN;
-			for (int i = 0; i < RC_MAX; i++) if (r->t[i].used && (r->t[i].id == id || r->t[i].alias == id)) { seen(r, r->t[i].id, 0, s, now); break; }
+			for (int i = 0; i < RC_MEM; i++) if (r->t[i].used && (r->t[i].id == id || r->t[i].alias == id)) { seen(r, r->t[i].id, 0, s, now); break; }
 		}
 	} else if (!strncmp(l, "PRES {", 6)) {
 		if (num(l, "\"hit\":", &v) && v >= 1) {
@@ -91,7 +109,7 @@ void rc_line(struct rc *r, const char *l, uint32_t now)
 			}
 		}
 	} else if (strncmp(l, "STAT {", 6) && strncmp(l, "HOP {", 5) && strncmp(l, "DRONEID {", 9)) return; /* noise on the wire */
-	r->radio_ms = now; r->radio_seen = true;
+	r->radio_ms = now; r->radio_seen = true; r->radio_lost = false;
 }
 static double nmea_deg(const char *p) { double v = atof(p); if (!(v >= 0 && v < 18100)) v = 0; const int d = (int)(v / 100); return d + (v - 100.0 * d) / 60.0; }
 bool rc_nmea(struct rc *r, const char *l)
@@ -111,11 +129,16 @@ bool rc_nmea(struct rc *r, const char *l)
 void rc_button(struct rc *r, uint32_t now) { r->muted = !r->muted; r->mute_until = now + RC_MUTE_MS; r->beeps = 0; }
 void rc_tick(struct rc *r, uint32_t now)
 {
-	for (int i = 0; i < RC_MAX; i++) if (r->t[i].used && since(r->t[i].last_ms, now) > RC_LOST_MS) r->t[i].used = false;
+	for (int i = 0; i < RC_MEM; i++) if (r->t[i].id) {
+		const uint32_t away = since(r->t[i].last_ms, now);
+		if (away > RC_LOST_MS) r->t[i].used = false;
+		if (away > RC_FORGET_MS) r->t[i].id = 0;
+	}
+	if (r->radio_seen && !r->radio_lost && !rc_radio_ok(r, now)) { r->radio_lost = true; beep(r, 2); } /* a silent radar is not a clear sky */
 	if (r->pres && since(r->pres_ms[0], now) > RC_PRES_OFF_MS) { r->pres = false; memset(r->pres_ms, 0, sizeof(r->pres_ms)); }
 	if (r->muted && (int32_t)(now - r->mute_until) >= 0) r->muted = false;
 }
-int rc_count(const struct rc *r) { int n = 0; for (int i = 0; i < RC_MAX; i++) n += r->t[i].used; return n; }
+int rc_count(const struct rc *r) { int n = 0; for (int i = 0; i < RC_MEM; i++) n += r->t[i].used; return n; }
 bool rc_radio_ok(const struct rc *r, uint32_t now) { return r->radio_seen && since(r->radio_ms, now) < RC_RADIO_MS; }
 bool rc_feed(struct rc_buf *b, char c)
 {

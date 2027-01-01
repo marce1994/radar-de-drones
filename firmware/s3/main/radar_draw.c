@@ -50,7 +50,7 @@ void rd_draw(uint16_t *fb, const struct rc *r, uint32_t now)
 	if (ok && !n && r->pres) { /* DJI signal without an id: no ring position, just a pulsing dashed edge */
 		ring(104, 8, rgb(255, 176, 32), .55f + .45f * sinf(now * .006f), 12);
 	}
-	for (int i = 0; ok && i < RC_MAX; i++) {
+	for (int i = 0; ok && i < RC_MEM; i++) {
 		const struct rc_track *t = &r->t[i];
 		if (!t->used) continue;
 		float q = t->snr < 0 ? 0 : t->snr > 28 ? 1 : t->snr / 28;
@@ -59,7 +59,7 @@ void rd_draw(uint16_t *fb, const struct rc *r, uint32_t now)
 	}
 	for (int y = 0; y < 17; y++) for (int x = -y / 2 - 1; x <= y / 2 + 1; x++) mix(120 + x, 110 + y, rgb(255, 72, 52), 1); /* you */
 	char s[12] = "0 drones"; s[0] = (char)('0' + n); if (n == 1) s[7] = 0;
-	bool f = false; for (int i = 0; i < RC_MAX; i++) f |= r->t[i].used && r->t[i].follow;
+	bool f = false; for (int i = 0; i < RC_MEM; i++) f |= r->t[i].used && r->t[i].follow;
 	text(!ok ? "Sin radio" : f ? "Te sigue" : n ? s : r->pres ? "Se~al DJI" : "Escuchando", 176, 2, white);
 	if (r->muted) text("x", 40, 3, white);
 	if (r->demo) text("DEMO", 204, 2, rgb(255, 176, 32));

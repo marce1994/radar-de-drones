@@ -7,7 +7,7 @@ C=612998684330b299bc477c519d63672d05e337aa
 Y=$(cd "$(dirname "$0")" && pwd); D=${1:-$Y/../../ESP32-DroneID}
 if [ -d "$D" ]; then D=$(cd "$D" && pwd); else D=$(cd "$(dirname "$D")" && pwd)/$(basename "$D"); fi
 armar() {
-  git -C "$1" apply --cached --check "$Y/radar.patch" # si no entra, no se toca nada
+  git -C "$1" read-tree $C; git -C "$1" apply --cached --check "$Y/radar.patch" # si no entra, no se toca ningún archivo
   git -C "$1" checkout -qf $C
   git -C "$1" apply "$Y/radar.patch"
   cp "$Y"/main/* "$1/firmware/esp32c5/main/"

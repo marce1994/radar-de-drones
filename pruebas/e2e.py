@@ -19,7 +19,7 @@ v=110/3.6; x0=1500; T=(x0+600)/v
 def snr(t,m): d=np.sqrt((x0-v*t)**2+25**2+60**2); return 20-6-(20*np.log10(m)-27.55+22*np.log10(d))-(-174+72+18+(3 if m<3000 else 0))
 if len(sys.argv)>2: snr=lambda t,m:-99  # control: el mismo viaje sin drone
 T_='sin' if len(sys.argv)>2 else 'run'; K.a_init(); ev=[]; ID=0x5ec7a190
-b20,full=burst20(ID,rng); fr=full[:full[0]+3].hex()
+b20,full=burst20(ID,rng); fr=full[:full[0]+3].hex(); assert crc16(full[:91])==0
 for t in np.arange(.2,T,1.5/8):
     c=ALL[len(ev)%8]; hit=rho=0; scs=0
     for _ in range(4):

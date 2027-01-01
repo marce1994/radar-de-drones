@@ -17,5 +17,5 @@ def dsss(rng,n=16380,snr=20):
 for nm,g in dict(ruido=None,wifi=wifi,cw=cw,ble=ble,dsss=dsss).items():
     n=N if g is None else N//4; ra=[];rb=[];c=0;st=0
     for _ in range(n):
-        w=capture(rng,None,0,0,extra=g(rng) if g else None); s=sens(w); ra.append(s.rho[0]); rb.append(s.rho[1]); c+=s.found>0; st+=find(w).found
+        w=capture(rng,None,0,0,extra=g(rng) if g else None); s=sens_ex(w); ra.append(s.rho[0]); rb.append(s.rho[1]); c+=sens(w).found>0; st+=find(w).found
     print(nm,n,'falsas sens',c,'stock',st,'p99/max rho15',np.percentile(ra,99).round(),max(ra),'rho30',np.percentile(rb,99).round(),max(rb))

@@ -1,0 +1,10 @@
+# Seeed XIAO ESP32-C5: antenna on the U.FL connector, no RF switch, no WS2812. UART0 on D6 (GPIO11, TX) and D7 (GPIO12, RX).
+CONFIG_DRONEID_BOARD_CUSTOM=y
+CONFIG_DRONEID_ANT_SWITCH_GPIO=-1
+CONFIG_DRONEID_LED_GPIO=-1
+CONFIG_ESP_SDR_UART_ENABLED=y
+CONFIG_ESP_SDR_UART_BAUD=1000000
+CONFIG_ESP_SDR_UART_TX_PIN=11
+CONFIG_ESP_SDR_UART_RX_PIN=12
+# If the radio stops answering, restart instead of going silent: the screen asks for messages again by itself.
+CONFIG_ESP_TASK_WDT_PANIC=y

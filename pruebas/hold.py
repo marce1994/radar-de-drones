@@ -14,5 +14,5 @@ for i,(n,(q,cs,f)) in enumerate(m for m in members(f'wifi/{name}_Normal_P2.zip')
     for o in range(0,len(x)-12400,12400):
         y=resample_poly(x[o:o+12400],4,3)[:16380]/np.sqrt(fl)*6.
         a_=np.clip(np.round(y.real),-512,511).astype(int); b_=np.clip(np.round(-y.imag),-512,511).astype(int)
-        s=sens(((a_&1023)|((b_&1023)<<10)).astype(np.uint32)); out.append((int(n[1:]),o//12400,s.found,*s.rho,*s.ref,s.nb))
+        w=((a_&1023)|((b_&1023)<<10)).astype(np.uint32); s=sens_ex(w); out.append((int(n[1:]),o//12400,sens(w).found,*s.rho,*s.ref,s.nb))
 r=np.array(out); np.save(f'hold_{name}_{part}.npy',r); print(name,part,sorted(set(r[:,0].tolist())),len(r),(r[:,2]>0).sum())

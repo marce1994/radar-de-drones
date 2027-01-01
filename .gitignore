@@ -1,8 +1,8 @@
 ESP32-DroneID/
-ESP32-DroneID-captura/
 capturas/
+banco-*.txt
 herramientas/captura/repasar
-build/
+build*/
 sdkconfig
 sdkconfig.old
 managed_components/

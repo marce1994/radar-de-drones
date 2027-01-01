@@ -1,0 +1,123 @@
+diff --git a/firmware/esp32c5/CMakeLists.txt b/firmware/esp32c5/CMakeLists.txt
+index 0779f94..40ec23a 100644
+--- a/firmware/esp32c5/CMakeLists.txt
++++ b/firmware/esp32c5/CMakeLists.txt
+@@ -18,6 +18,7 @@ set(EXTRA_COMPONENT_DIRS "${REPO_ROOT}/components" "${ESP_SDR_DIR}/components/es
+ # All dependencies are vendored as submodules; the component manager is not used.
+ set(ENV{IDF_COMPONENT_MANAGER} "0")
+ 
++set(SDKCONFIG_DEFAULTS "sdkconfig.defaults;main/xiao-esp32c5.defaults")
+ include($ENV{IDF_PATH}/tools/cmake/project.cmake)
+ idf_build_set_property(MINIMAL_BUILD ON)
+ project(droneid_c5)
+diff --git a/firmware/esp32c5/main/CMakeLists.txt b/firmware/esp32c5/main/CMakeLists.txt
+index 2393d7a..bba371d 100644
+--- a/firmware/esp32c5/main/CMakeLists.txt
++++ b/firmware/esp32c5/main/CMakeLists.txt
+@@ -20,13 +20,16 @@ set(sdr_sources
+     "${sdr}/common/rx_recalibration.c"
+     "${sdr}/common/rx_calibration_state.c")
+ 
+-idf_component_register(SRCS "droneid_receiver.c" "c5_detect.c" "spectrum_stub.c" ${sdr_sources}
++idf_component_register(SRCS "droneid_receiver.c" "c5_fast.c" "sens.c" "sens_fast.c" "spectrum_stub.c" ${sdr_sources}
+                        INCLUDE_DIRS "."
+                        PRIV_INCLUDE_DIRS "${sdr}" "${sdr}/common" "${sdr}/targets/esp32c5" "${sdr}/diagnostics"
+                        REQUIRES droneid esp_driver_gpio esp_driver_rmt esp_driver_uart esp_driver_usb_serial_jtag
+                                 esp_hw_support esp_phy esp_wifi esp_timer nvs_flash esp-dsp)
+ 
+ target_compile_options(${COMPONENT_LIB} PRIVATE -O2)
++if(CAPTURA)
++    target_compile_definitions(${COMPONENT_LIB} PRIVATE CAPTURA)
++endif()
+ 
+ # Version record reported by ESP-SDR's VERSION command: revision of this repository and build time.
+ idf_build_get_property(python PYTHON)
+diff --git a/firmware/esp32c5/main/droneid_app.inc b/firmware/esp32c5/main/droneid_app.inc
+index c018d5a..82da56e 100644
+--- a/firmware/esp32c5/main/droneid_app.inc
++++ b/firmware/esp32c5/main/droneid_app.inc
+@@ -114,7 +114,7 @@ static bool did_rx;                   /* receiver running ("rx" field of CFG) */
+ #define DID_CAP_GUARD 0x5a5aa5a5u
+ static bool did_capture(unsigned divider, int64_t at_us, int64_t *t_start) {
+ 	prepare_rx();
+-	for (unsigned j = 0; j < DID_CAP_N; j++) IQ_BUFFER[j] = DID_CAP_FILL;
++	for (unsigned j = 0; j < DID_CAP_N; j += 97) IQ_BUFFER[j] = DID_CAP_FILL; /* only the ones checked below */
+ 	for (unsigned j = 0; j < 4; j++) IQ_BUFFER[DID_CAP_N + j] = DID_CAP_GUARD ^ j;
+ 	unsigned analog_saved[2];
+ 	rx_analog_apply(analog_saved);
+@@ -511,11 +511,13 @@ static bool did_agc(int ch, const struct c5d_result *r, int64_t now) {
+ 	return true;
+ }
+ 
++#include "presencia.inc"
++
+ /* Detect (and, if appropriate, decode) in the snapshot just taken on channel ch. */
+ static void did_process(int64_t ts, int ch, struct did_track *sel, bool may_decode, uint32_t *n_found,
+                         uint32_t *n_dec, uint32_t *n_ok, uint64_t *dec_us) {
+ 	struct c5d_result r;
+-	c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &r);
++	c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &r, did.mem);
+ 	const unsigned g_cap = gain_code; /* gain used for this capture */
+ 	if (did_agc(ch, &r, esp_timer_get_time()) && gain_code != did.gain[ch]) {
+ 		gain_code = did.gain[ch]; /* for the next capture; this one is already taken */
+@@ -525,6 +527,7 @@ static void did_process(int64_t ts, int ch, struct did_track *sel, bool may_deco
+ 		const int64_t dt = did_t_ns(ts, r.hint20) - sel->t_exp;
+ 		if (dt > 300000 || dt < -300000) r.found = 0;
+ 	}
++	const bool weak = !r.found && may_decode && did_weak(ts, sel, &r);
+ 	if (!r.found) {
+ 		if (sel) sel->misses++;
+ 		return;
+@@ -567,6 +570,10 @@ static void did_process(int64_t ts, int ch, struct did_track *sel, bool may_deco
+ 	           (long long)(tn / 1000), k_did_mhz[ch], sel != NULL, r.blocks, r.rho, r.rho_ref, (long)r.start20,
+ 	           (long)r.end20, r.full, (unsigned long)r.clip_burst, g_cap, status, (unsigned long)id, (double)snr, us / 1000.0, cyc[0] / 240e3, cyc[1] / 240e3,
+ 	           cyc[2] / 240e3, cyc[3] / 240e3, cyc[4] / 240e3, cyc[5] / 240e3, cyc[6] / 240e3, cyc[7] / 240e3);
++	if (weak && status != DDEC_OK) { /* most weak signals are the video link: they only count through did_pres_step() */
++		if (sel) sel->misses++;
++		return;
++	}
+ 	/* The decoder rejected it as not DroneID (no ZC found, or dispersive channel): no new track and no re-anchor; in
+ 	 * a predicted capture it counts as a miss. This keeps the drone's own OFDM video link from filling the tracks. */
+ 	if (status == DDEC_NO_ZC || status == DDEC_CONC) {
+@@ -876,12 +883,20 @@ static void droneid_run(char *line, size_t cap) {
+ 			struct did_track *t = &did.trk[i];
+ 			if (t->used && t != first && t->t_exp < first->t_exp + DID_CONFLICT_NS && t->served < sel->served) sel = t;
+ 		}
++		if (did_pres_due(sel, now)) {
++			did_pres_step();
++			did_tune(cur);
++			dwell_end += esp_timer_get_time() - now; /* the search keeps its time on the channel */
++			continue;
++		}
+ 		int want;
+ 		if (sel && sel->t_exp < now_ns + DID_PRETUNE_US * 1000) {
+ 			want = sel->ch;
+ 		} else {
+ 			if ((did_c.search_caps ? scan_caps >= did_c.search_caps : now >= dwell_end) || !(did_c.ch_mask >> scan & 1)) {
++				const int last = scan;
+ 				scan = did_next_ch(scan);
++				if (scan <= last) did_every = !did_every; /* a new round */
+ 				dwell_end = now + (int64_t)did_c.search_ms * 1000;
+ 				scan_caps = 0;
+ 			}
+diff --git a/firmware/esp32c5/main/droneid_receiver.c b/firmware/esp32c5/main/droneid_receiver.c
+index a25ae7a..1729709 100644
+--- a/firmware/esp32c5/main/droneid_receiver.c
++++ b/firmware/esp32c5/main/droneid_receiver.c
+@@ -45,6 +45,7 @@ static esp_err_t droneid_wifi_init(const wifi_init_config_t *config) {
+ #include <stdarg.h>
+ 
+ #include "droneid_app.inc"
++#include "bench.inc"
+ 
+ /* The prototype in burst_serial.h was renamed above; declare the real serve loop. */
+ void burst_serial_serve(void (*handle)(char *line));
+@@ -53,7 +54,7 @@ static void droneid_handle_command(char *line) {
+ 	/* DRONEID runs the receiver and returns with the line that stopped it (empty when nothing is left to do). */
+ 	while (!strncmp(line, "DRONEID", 7) && droneid_app_command(line, 128))
+ 		if (!line[0]) return;
+-	if (did_ant_command(line)) return;
++	if (did_ant_command(line) || bench_command(line)) return;
+ 	handle_command(line);
+ }
+ 

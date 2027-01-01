@@ -1,31 +1,75 @@
 #!/usr/bin/env python3
-"""Corre el banco de pruebas en la C5 y guarda todo.  Uso: python3 banco.py /dev/ttyACM0 [--oc]   (pip install pyserial)
-Sin drones cerca sirve igual: mide tiempos, resintonia, captura por registros y el Wi-Fi real del lugar."""
-import sys, time, re, serial
-puerto = sys.argv[1]; oc = '--oc' in sys.argv
-PRUEBAS = [('T 64', 60), ('T 64', 60), ('D 300', 240), ('R 2', 90), ('P 50', 60)] + ([('O 1', 30)] if oc else [])
-# ciclos previstos por el contador RISC-V en PC, a 240 MHz (ruido solo)
-PREV = {'captura': 223000, 'busqueda_exacta': 547000, 'busqueda_rapida': 64000, 'debil_exacto': 1723000, 'debil_rapido_15': 190000, 'debil_rapido_15_30': 268000, 'copia': 6070000, 'decodificar': 31370000}
-nombre = time.strftime('banco-%Y%m%d-%H%M%S.txt'); log = open(nombre, 'w'); res = []; malas = []
-s = serial.Serial(puerto, 115200, timeout=0.2)
-def correr(cmd, tope):
-    s.reset_input_buffer(); s.write(f'BENCH {cmd}\n'.encode()); fin = time.time() + tope; b = b''
+"""Mide la velocidad real de la C5 por USB. Uso, con ESP-IDF activado:
+    python banco.py /dev/ttyACM0            (en Windows: COM3)
+Tarda unos minutos y guarda todo en banco-<fecha>.txt. Sin drones cerca sirve igual: mide los tiempos, el cambio de canal
+y el Wi-Fi real del lugar. La C5 tiene que estar desconectada de la S3."""
+import re, sys, time
+
+try:
+    import serial
+except ImportError:
+    sys.exit("Falta pyserial. Activá ESP-IDF en esta terminal:  . ~/esp-idf/export.sh")
+
+PRUEBAS = [("T 64", 60), ("T 64", 60), ("D 300", 240), ("R 2", 90), ("P 50", 60)]  # comando y segundos como mucho
+# ciclos que esperamos a 240 MHz con ruido solo: contados en la PC con las instrucciones de la C5
+PREVISTO = {"captura": 223000, "busqueda_exacta": 547000, "busqueda_rapida": 64000, "debil_exacto": 1723000, "debil_rapido_15": 190000,
+            "debil_rapido_15_30": 268000, "copia": 6070000, "decodificar": 31370000}
+
+
+def correr(puerto, log, cmd, tope):
+    """Manda una prueba y junta sus líneas. Devuelve (líneas, terminó bien)."""
+    puerto.reset_input_buffer()
+    puerto.write(("BENCH %s\n" % cmd).encode())
+    lineas, resto, fin = [], b"", time.time() + tope
     while time.time() < fin:
-        b += s.read(4096)
-        while b'\n' in b:
-            l, b = b.split(b'\n', 1); l = l.decode(errors='replace').strip()
-            if 'BENCH' not in l: continue
-            print(l); log.write(l + '\n'); log.flush(); res.append(l)
-            if l.startswith('ERR') or l.endswith('FIN'): return not l.startswith('ERR')
-    return False
-for c, t in PRUEBAS:
-    print(f'--- BENCH {c}'); log.write(f'--- BENCH {c}\n')
-    if not correr(c, t): malas.append(c); print(f'*** BENCH {c}: no termino o dio error')
-    time.sleep(.5)
-print('\netapa                 medido min    previsto   medido/previsto   ms a 240 MHz')
-visto = {}
-for l in res:
-    m = re.match(r'BENCH T (\w+) n=(\d+) primera=\d+ min=(\d+)', l)
-    if m and int(m[2]): visto[m[1]] = int(m[3])
-for k, v in visto.items(): print(f'{k:20s} {v:11d} {PREV.get(k, 0):11d}   {v / PREV[k] if k in PREV else 0:8.2f}          {v / 240000:8.3f}')
-print(f'\nGuardado en {nombre}' + (f'. Fallaron: {malas}' if malas else ''))
+        *nuevas, resto = (resto + puerto.read(4096)).split(b"\n")
+        for b in nuevas:
+            l = b.decode("ascii", "replace").strip()
+            if "BENCH" not in l:
+                continue
+            print(l, flush=True)
+            log.write(l + "\n")
+            lineas.append(l)
+            if l.startswith("ERR") or l.endswith("FIN"):
+                return lineas, l.endswith("FIN")
+    return lineas, False
+
+
+def main():
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        sys.exit(__doc__)
+    nombre = time.strftime("banco-%Y%m%d-%H%M%S.txt")
+    todo, malas = [], []
+    try:
+        with serial.Serial(sys.argv[1], 115200, timeout=0.2) as puerto, open(nombre, "w", encoding="utf-8") as log:
+            for cmd, tope in PRUEBAS:
+                print("--- BENCH", cmd)
+                log.write("--- BENCH %s\n" % cmd)
+                lineas, bien = correr(puerto, log, cmd, tope)
+                todo += lineas
+                if not bien:
+                    malas.append(cmd)
+                time.sleep(0.5)
+    except (serial.SerialException, OSError) as e:
+        if "ermission" in str(e):
+            sys.exit("Sin permiso para usar el puerto:  sudo usermod -aG dialout $USER   y reiniciá la sesión.")
+        sys.exit("No pude usar %s: %s" % (sys.argv[1], e))
+    print("\n%-20s %11s %11s %17s %15s" % ("etapa", "medido", "previsto", "medido/previsto", "ms a 240 MHz"))
+    medido = {}
+    for l in todo:
+        m = re.match(r"BENCH T (\w+) n=(\d+) primera=\d+ min=(\d+)", l)
+        if m and int(m[2]):
+            medido[m[1]] = int(m[3])
+    for k, v in medido.items():
+        p = PREVISTO.get(k)
+        print("%-20s %11d %11s %17s %15.3f" % (k, v, p or "", "%.2f" % (v / p) if p else "", v / 240000))
+    print("\nGuardado en", nombre)
+    if malas:
+        sys.exit("No terminaron bien: %s. ¿Cargaste el programa? ¿Está desconectada de la S3?" % ", ".join(malas))
+
+
+if __name__ == "__main__":
+    try:
+        main()
+    except KeyboardInterrupt:
+        print("\nCortado.")

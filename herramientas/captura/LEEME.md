@@ -3,26 +3,19 @@
 Herramienta de banco, **aparte del aparato**. Sirve para enchufar la C5 sola a la computadora y guardar lo que capta su antena, para mirarlo después o ajustar el detector con señales reales. El programa del aparato terminado no lleva nada de esto.
 
 > [!NOTE]
-> Se probó en PC con una placa inventada. **Todavía no se compiló con ESP-IDF ni se usó con una C5 real.**
+> Compila con ESP-IDF y se probó en PC con una placa inventada. **Todavía nadie la usó con una C5 real.**
 
 Hacen falta la C5, su antena y un cable USB de datos. Antes seguí los pasos 1 y 2 de [Cargar los programas](../../README.md#cargar-los-programas).
 
 ## 1. Cargar el programa de captura
 
-Va en una copia separada del firmware, así no se mezcla con la del aparato. Con la antena puesta:
+Es el mismo programa del aparato con una opción prendida, y se compila en una carpeta aparte para no mezclarlos. Con la antena puesta:
 
 ```bash
 cd ~/radar-de-drones
-git clone https://github.com/esevenboy/ESP32-DroneID ESP32-DroneID-captura
-cd ESP32-DroneID-captura
-git checkout 612998684330b299bc477c519d63672d05e337aa
-git submodule update --init --recursive
-git apply ../firmware/c5/presencia-xiao-c5.patch
-git apply ../herramientas/captura/captura-c5.patch
-cd firmware/esp32c5
-idf.py -B build/captura -D SDKCONFIG=build/captura/sdkconfig \
-  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;boards/xiao-esp32c5.defaults" \
-  set-target esp32c5 build flash
+bash firmware/c5/preparar.sh
+cd ESP32-DroneID/firmware/esp32c5
+idf.py -B build-captura -D CAPTURA=1 build flash
 ```
 
 La placa guarda un solo programa por vez: este reemplaza al que tenía. Para volver al del aparato, [cargalo de nuevo](#4-volver-al-programa-del-aparato).
@@ -67,7 +60,7 @@ Son archivos [SigMF](https://github.com/sigmf/SigMF): el `.sigmf-data` tiene la 
 
 ```bash
 cd ~/radar-de-drones/herramientas/captura
-gcc -O2 -DSENS_RHO15=170 -DSENS_RHO30=200 -I../../firmware/c5 repasar.c ../../firmware/c5/sens.c -lm -o repasar
+gcc -O2 -DSENS_RHO15=170 -DSENS_RHO30=200 -I../../firmware/c5/main repasar.c ../../firmware/c5/main/sens.c -lm -o repasar
 ./repasar ../../capturas/*.sigmf-data
 ```
 
@@ -75,14 +68,10 @@ Los de fábrica son 190 y 215. Más bajos encuentran señales más débiles, per
 
 ## 4. Volver al programa del aparato
 
-Si ya lo habías compilado:
-
 ```bash
 cd ~/radar-de-drones/ESP32-DroneID/firmware/esp32c5
-idf.py -B build/x flash
+idf.py build flash
 ```
-
-Si no, es el paso 3 de [Cargar los programas](../../README.md#cargar-los-programas).
 
 > [!CAUTION]
 > Una captura puede tener el **número de serie y la ubicación** de un drone y de quien lo maneja. Grabá solo el tuyo o con permiso, y no publiques los archivos sin revisar eso. Git ignora la carpeta `capturas/`, así no se suben por error.

@@ -50,7 +50,7 @@ flowchart LR
 
 El anillo muestra **intensidad de señal**: más chico es más fuerte. No es distancia ni dirección.
 
-**El botón** silencia el buzzer 10 minutos y aparece una **x** arriba. Otro toque lo vuelve a prender. **El GPS** se usa para una sola cosa: saber si el mismo drone te acompañó 3 km. Sin señal de GPS, el resto anda igual.
+**El buzzer** suena una vez al aparecer algo, 3 veces si un drone te sigue y 2 si la radio deja de andar. **El botón** lo silencia 10 minutos y aparece una **x** arriba. Otro toque lo vuelve a prender. **El GPS** se usa para una sola cosa: saber si el mismo drone te acompañó 3 km. Sin señal de GPS, el resto anda igual.
 
 ## Por dónde empezar
 
@@ -189,22 +189,12 @@ git clone https://github.com/marce1994/radar-de-drones
 
 ```bash
 cd ~/radar-de-drones
-# Firmware abierto + los dos parches de este repo, en este orden
-git clone https://github.com/esevenboy/ESP32-DroneID
-cd ESP32-DroneID
-git checkout 612998684330b299bc477c519d63672d05e337aa
-git submodule update --init --recursive
-git apply ../firmware/c5/presencia-xiao-c5.patch
-git apply ../firmware/c5/rapido-xiao-c5.patch
-cd firmware/esp32c5
-idf.py -B build/x -D SDKCONFIG=build/x/sdkconfig \
-  -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;boards/xiao-esp32c5.defaults" \
-  set-target esp32c5 build flash
+bash firmware/c5/preparar.sh        # baja el firmware abierto ESP32-DroneID y le suma lo de este repo
+cd ESP32-DroneID/firmware/esp32c5
+idf.py build flash
 ```
 
-Tarda varios minutos. Salió bien si al final dice `Hash of data verified` y `Hard resetting`, sin ninguna línea con *error*. Para volver a cargarla sin empezar de cero: `idf.py -B build/x flash`, en esa misma carpeta.
-
-El segundo parche acelera la búsqueda. Si te da problemas, sacá esa línea y empezá de nuevo desde `git clone`: el primero funciona solo, pero tarda mucho más en leer el ID.
+Tarda varios minutos. Salió bien si al final dice `Hash of data verified` y `Hard resetting`, sin ninguna línea con *error*. Para volver a cargarla sin empezar de cero: `idf.py flash`, en esa misma carpeta. Si bajaste una versión nueva de esta guía, repetí los tres comandos.
 
 **4. Probar solo la C5:**
 
@@ -247,6 +237,7 @@ Para volver a cargarla después de cambiar algo: `idf.py flash`, en esa carpeta.
 | La C5 no dice nada por USB | ¿Está unida a la S3? Entonces le contesta a la S3. Probala desconectada |
 | «SEÑAL DJI» sin ningún drone | Puede ser un router. Alejate y compará |
 | La pantalla dice «Sin radio» | Normal con la S3 sola, y hasta 20 segundos al enchufar. Con las dos, revisá los cables cruzados D6 y D7, y que la C5 tenga su programa |
+| Sonó 2 veces y dice «Sin radio» | La C5 dejó de hablar: mientras tanto no escucha nada. Se reinicia sola; si no vuelve en medio minuto, desenchufá y revisá esos cables |
 | Pantalla negra | DC y CS cambiados, falta 3,3 V o, si tu pantalla tiene BL, ese cable |
 | La imagen sale cabeza abajo | En `firmware/s3/main/main.c`, poné `ROTATE_180` en 0 y volvé a cargar la S3 |
 | No suena | ¿Hay una x arriba? Está silenciado: tocá el botón. Si no, buzzer pasivo en vez de activo, + y − al revés, o el transistor girado |
@@ -294,8 +285,8 @@ El ruido se cancela y la copia se acumula, así que encuentra señales **más d�
 | Umbral de ρ | 0,190 a 15 kHz · 0,215 a 30 kHz, y 2,5 veces el resto de las fases |
 | Descarte de Bluetooth y tonos | Correlación a 0,2 µs mayor que 0,35 |
 | Costo en la C5 | Un filtro rápido de ~1 ms mira cada captura. El detector exacto, de ~7 ms, corre solo si el filtro ve algo: 1 de cada 10 capturas con ruido y 1 de cada 5 con Wi-Fi real. Los tiempos son estimados: falta medirlos en la placa |
-| Velocidad de búsqueda | 518 capturas por segundo con ruido solo, contra 86 sin el segundo parche (simulado). Cerca de un router va a ser menos |
-| Primer ID, señal fuerte | ~5 s de mediana, contra 65 s sin el segundo parche (simulado, 24 corridas con mucha dispersión) |
+| Velocidad de búsqueda | 518 capturas por segundo con ruido solo, contra 86 con el detector original (simulado). Cerca de un router va a ser menos |
+| Primer ID, señal fuerte | ~5 s de mediana, contra 65 s con el detector original (simulado, 24 corridas con mucha dispersión) |
 | Memoria | 45 KB prestados del decodificador, que está libre en ese momento |
 | Recorrido | 8 canales, 4 capturas en cada uno, ~1,5 s la vuelta |
 | Para sonar | 3 avisos en 6 segundos. Si leyó el ID, al primero |
@@ -323,7 +314,7 @@ En simulación, depende mucho de la potencia del drone y de dónde esté la ante
 
 Cerca de un router puede dar falsas alarmas. En el peor caso simulado sonó unas **27 veces por hora**. Si te pasa, subí `RC_PRES_ON` a 4 en `firmware/s3/main/radar_core.h` y [volvé a cargar la S3](#cargar-los-programas): en esa simulación bajó a unas 5, y avisa unos 50 m más tarde.
 
-Pruebas rápidas, sin descargas y sin placas: `bash pruebas/rapidas.sh` (Linux con `gcc`, `git` y `python3`). Todas: `bash pruebas/correr.sh <carpeta>` (baja 1,6 GB).
+Pruebas rápidas, sin descargas y sin placas: `bash pruebas/rapidas.sh` (Linux con `gcc` y `python3`). Todas: `bash pruebas/correr.sh <carpeta>` (baja 1,6 GB).
 
 ## Ayudá a probarlo
 

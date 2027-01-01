@@ -4,10 +4,9 @@
 set -e
 R=$(cd "$(dirname "$0")/.." && pwd); mkdir -p "$1"; cd "$1"; mkdir -p ext wifi
 export OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1; J=${J:-5}
-cp "$R"/pruebas/*.py "$R"/pruebas/*.c "$R"/pruebas/build.sh "$R"/firmware/c5/sens.* .; rm -rf s3; cp -r "$R/firmware/s3" s3
+cp "$R"/pruebas/*.py "$R"/pruebas/*.c "$R"/pruebas/build.sh .; rm -rf s3; cp -r "$R/firmware/s3" s3
 [ -d v ] || { python3 -m venv v; v/bin/pip -q install numpy scipy h5py pillow ziglang; }
-[ -d ext/a_droneid ] || { git clone -q https://github.com/esevenboy/ESP32-DroneID ext/a_droneid
-  (cd ext/a_droneid; git checkout -q 612998684330b299bc477c519d63672d05e337aa; git submodule update -q --init --recursive; git apply "$R/firmware/c5/presencia-xiao-c5.patch"); }
+bash "$R/firmware/c5/preparar.sh" ext/a_droneid
 [ -d ext/r_dji-drone-ocusync-research ] || git clone -q --depth 1 https://github.com/huangjiansheng321-cloud/dji-drone-ocusync-research ext/r_dji-drone-ocusync-research
 [ -d ext/c_rub ] || GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/RUB-SysSec/DroneSecurity ext/c_rub
 for c in CH1 CH6 CH11; do curl -sSL -C - -o wifi/${c}_Normal_P2.zip https://zenodo.org/api/records/10456777/files/${c}_Normal_P2.zip/content || true; done
@@ -18,7 +17,7 @@ c0a59aa64c76d8050dfb443b12507d89  CH11_Normal_P2.zip
 M
 )
 bash "$R/pruebas/rapidas.sh"
-bash build.sh sens.c
+bash build.sh
 echo "== logica de la S3"; v/bin/python t_core.py | tail -1
 echo "== rafagas reales"; v/bin/python t_real.py | grep '=>'
 echo "== sensibilidad, video y señales sinteticas"

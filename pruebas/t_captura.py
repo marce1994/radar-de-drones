@@ -1,10 +1,11 @@
-"""El modo de captura de punta a punta, sin placa: los parches encajan, y lo que manda la C5 inventada llega igual a los
+"""El modo de captura de punta a punta, sin placa: lo que manda la C5 inventada llega igual a los
 archivos aunque se pierdan y se ensucien líneas. Lo corre rapidas.sh. Uso: python t_captura.py carpeta_temporal"""
-import array, glob, json, os, pty, re, subprocess, sys, threading, tty
+import array, glob, json, os, pty, subprocess, sys, threading, tty
 
 R = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 D = sys.argv[1]
 H = R + "/herramientas/captura/"
+M = R + "/firmware/c5/main/"
 bien = mal = 0
 
 
@@ -18,25 +19,15 @@ def leer(p):
     return open(p, encoding="utf-8").read()
 
 
-arbol = D + "/arbol"
-os.mkdir(arbol)
-subprocess.run([sys.executable, R + "/pruebas/arbol_falso.py", R + "/firmware/c5/presencia-xiao-c5.patch", arbol], check=True)
-subprocess.run(["git", "init", "-q", arbol], check=True)
-ok = all(subprocess.run(["git", "-C", arbol, "apply", p]).returncode == 0
-         for p in (R + "/firmware/c5/presencia-xiao-c5.patch", H + "captura-c5.patch"))
-t("el parche de captura encaja encima del de presencia", ok)
-if not ok:
-    sys.exit(1)
-M = arbol + "/firmware/esp32c5/main/"
-t("captura.h suelto es igual al del parche", leer(M + "captura.h") == leer(H + "captura.h"))
-t("el programa del aparato no lleva nada de captura", "IQ_BUFFER, k_did" not in leer(R + "/firmware/c5/presencia-xiao-c5.patch")
-  and "captura" not in leer(R + "/firmware/c5/presencia-xiao-c5.patch"))
-s = leer(M + "droneid_app.inc")
-open(D + "/paso.inc", "w").write(s[s.index("/* ---- Presence mode"):s.index("/* Detect (and")])
-W = ["gcc", "-g", "-O2", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-I" + M]
-subprocess.run(W + ["-I" + D, "-I" + R + "/pruebas", R + "/pruebas/t_captura.c", M + "sens.c", "-lm", "-o", D + "/placa"], check=True)
+W = ["gcc", "-g", "-O2", "-Wall", "-Wextra", "-Werror", "-fsanitize=address,undefined", "-fno-sanitize-recover=all", "-I" + M, "-I" + R + "/pruebas"]
+subprocess.run(W + ["-DCAPTURA", R + "/pruebas/t_captura.c", M + "sens.c", M + "sens_fast.c", "-lm", "-o", D + "/placa"], check=True)
 subprocess.run(W + [H + "repasar.c", M + "sens.c", "-lm", "-o", D + "/repasar"], check=True)
+subprocess.run(W + [R + "/pruebas/t_captura.c", M + "sens.c", M + "sens_fast.c", "-lm", "-o", D + "/normal"], check=True)
 os.mkdir(D + "/verdad")
+normal = subprocess.run([D + "/normal", D + "/verdad"], stdout=subprocess.PIPE, check=True).stdout.decode().split("\r\n")
+pres = [json.loads(x[5:]) for x in normal if x.startswith("PRES ")]
+t("sin captura: 15 vueltas de los 8 canales en 22,5 s, con cada señal donde está",
+  [(d["ch_mhz"], d["scs_khz"]) for d in pres] == [(2459.5, 15), (5776.5, 30)] * 15 and abs(int(normal[-2].split()[1]) - 22500) < 200)
 salida = subprocess.run([D + "/placa", D + "/verdad"], stdout=subprocess.PIPE, check=True).stdout
 lineas = salida.split(b"\n")
 t("ninguna línea pasa de 110 caracteres", max(map(len, lineas)) <= 110)
@@ -45,19 +36,19 @@ avisos = [d["ms"] for d in nums if d["found"]]
 t("no manda más de una captura por segundo", all(b["ms"] - a["ms"] >= 1000 for a, b in zip(nums, nums[1:])))
 t("manda los ocho canales", len({d["ch_mhz"] for d in nums}) == 8)
 
-# a la captura 2 le falta una línea, a la 4 se le cambia una letra y la 6 se corta; entre medio, líneas del programa normal
+# a una captura le falta una línea, a otra se le cambia una letra y otra se corta; entre medio, líneas del programa normal
+falta, cambia, corta = malas = [d["num"] for d in nums[1:] if d["ch_mhz"] != 2414.5][:3]  # la de 2414 es la saturada: se usa más abajo
 suc, num = [], 0
 for x in lineas:
     if x.startswith(b"IQB "):
         num = json.loads(x[4:])["num"]
-    if num == 2 and x.startswith(b"IQD 100 ") or num == 6 and x.startswith((b"IQD 5", b"IQE")):
+    if num == falta and x.startswith(b"IQD 100 ") or num == corta and x.startswith((b"IQD 5", b"IQE")):
         continue
-    if num == 4 and x.startswith(b"IQD 200 "):
+    if num == cambia and x.startswith(b"IQD 200 "):
         x = x[:20] + (b"A" if x[20:21] != b"A" else b"B") + x[21:]
     suc.append(x)
     if x.startswith(b"IQD 300 "):
         suc.append(b'STAT {"up":1}\r')
-malas = {2, 4, 6}
 
 os.mkdir(D + "/py")
 open(D + "/py/serial.py", "w").write('''import os, select

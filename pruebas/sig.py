@@ -9,6 +9,12 @@ def crc24a(b):
         c^=x<<16
         for _ in range(8): c=(c<<1)^(0x864CFB if c&0x800000 else 0); c&=0xffffff
     return c
+def crc16(b):  # la de las tramas de DJI: sobre la trama entera, con su CRC al final, da 0
+    c=0x3692
+    for x in b:
+        c^=x
+        for _ in range(8): c=c>>1^(0x8408 if c&1 else 0)
+    return c
 def rsc(u):
     s1=s2=s3=0; z=[]
     for x in u: fb=s2^s3; a=x^fb; z.append(a^s1^s3); s1,s2,s3=a,s1,s2
@@ -22,6 +28,7 @@ def turbo(bits):
     return np.array(d0+d1+d2)
 def burst15(id4,rng,typ=0x10):
     blk=bytearray(173); blk[0]=0x58; blk[1]=typ; blk[2:6]=b'INFP'; blk[6:10]=id4.to_bytes(4,'big'); blk[10:91]=rng.bytes(81); blk[169:173]=bytes.fromhex('ac18bbd3')
+    blk[89:91]=crc16(blk[:89]).to_bytes(2,'little')
     blk=bytes(blk); full=blk+crc24a(blk).to_bytes(3,'big'); bits=np.unpackbits(np.frombuffer(full,np.uint8)).tolist()
     c=turbo(bits)[RM]^GOLD; q=((1-2*c[0::2])+1j*(1-2*c[1::2]))/np.sqrt(2); q=q.reshape(6,600)
     out=[];k=0
@@ -58,7 +65,9 @@ class SR(C.Structure): _fields_=[('found',C.c_int32),('rho',C.c_int32*2),('ref',
 L.ddec_init(); cfg=Cfg(); L.c5d_default_config(C.byref(cfg)); _m=C.create_string_buffer(57*1024+64); MEM=C.c_void_p((C.addressof(_m)+15)//16*16)
 def P(w): return w.ctypes.data_as(C.POINTER(C.c_uint32))
 def find(w):
-    r=R(); L.c5d_find(P(w),16380,C.byref(cfg),C.byref(r)); return r
+    r=R(); L.c5d_find_fast(P(w),16380,C.byref(cfg),C.byref(r),MEM); return r
 def dec(w,hint20): d=D(); L.ddec_copy20(P(w),16380,int(hint20*4/5),MEM); L.ddec_decode(MEM,C.byref(d)); return d
 _sc=(C.c_int32*12000)()
-def sens(w): r=SR(); L.sens_find(P(w),_sc,C.byref(r)); return r
+# sens: lo que corre en la placa. sens_ex: el exacto, que da los puntajes aunque no encuentre nada
+def sens(w): r=SR(); L.sens_find_fast(P(w),_sc,C.byref(r),3); return r
+def sens_ex(w): r=SR(); L.sens_find(P(w),_sc,C.byref(r)); return r

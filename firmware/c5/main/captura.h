@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later
- * Raw signal capture for the ESP32-C5: sends 0.8 ms of IQ over USB as text. A bench tool: it is NOT in the final firmware.
+ * Raw signal capture for the ESP32-C5: sends 0.8 ms of IQ over USB as text. A bench tool, only with "idf.py -D CAPTURA=1".
  * 16380 samples at 20 MS/s, 20 bits each (I in bits 0..9, Q in bits 10..19), little-endian bit order, in base64 lines:
  *   IQB {...}                  start: number, channel, reason, gain, what the detector saw
  *   IQD <line> <base64> <crc>  24 samples, 60 bytes

@@ -311,7 +311,7 @@ En simulación, depende mucho de la potencia del drone y de dónde esté la ante
 |---|---|
 | ID de Mini 2 y Mavic Air 2, señal fuerte | 13 de 13 leídos |
 | Video de Air 3S / Air 2S / Mini 5 Pro, señal fuerte | 46 % / 40 % / 26 % de las capturas, promedio de 4 canales |
-| Falsas detecciones con Wi-Fi real | 15 en 38.688 capturas, antes del filtro de 3 avisos. 12 salen de una sola grabación, donde además del Wi-Fi parece haber una señal de tipo celular (LTE) |
+| Falsas detecciones con Wi-Fi real | 15 en 38.688 capturas, antes del filtro de 3 avisos. 12 salen de una sola grabación, donde además del Wi-Fi parece haber una señal de tipo celular (LTE). Sin el descarte de Wi-Fi eran 26, pero ese descarte se ajustó con estas mismas grabaciones: falta probarlo con otras |
 | Matrice y otros DJI profesionales | **Sin probar:** no encontramos grabaciones públicas |
 
 Otra señal parecida puede dar falsas alarmas. En el peor caso simulado, estacionado al lado de la de esa grabación, sonó unas **21 veces por hora**; con las otras 31 grabaciones, a lo sumo una por día. Si te pasa, subí `RC_PRES_ON` a 4 en `firmware/s3/main/radar_core.h` y [volvé a cargar la S3](#cargar-los-programas): en esa simulación bajó a unas 4, y avisa unos 50 m más tarde.

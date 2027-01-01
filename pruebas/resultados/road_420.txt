@@ -1,12 +1,12 @@
 a4.0 v110.0 r20.0 original               20 tablero  antes 0% >300 0% >1km 0% mediana -1000000000
 a4.0 v110.0 r20.0 original               20 techo    antes 2% >300 0% >1km 0% mediana -1000000000
-a4.0 v110.0 r20.0 original               33 tablero  antes 17% >300 0% >1km 0% mediana -1000000000
-a4.0 v110.0 r20.0 original               33 techo    antes 46% >300 8% >1km 0% mediana -33
-a4.0 v110.0 r20.0 presencia              20 tablero  antes 29% >300 0% >1km 0% mediana -154
-a4.0 v110.0 r20.0 presencia              20 techo    antes 64% >300 8% >1km 0% mediana 52
-a4.0 v110.0 r20.0 presencia              33 tablero  antes 82% >300 56% >1km 3% mediana 349
-a4.0 v110.0 r20.0 presencia              33 techo    antes 92% >300 86% >1km 45% mediana 929
-a4.0 v110.0 r20.0 presencia, sin video   20 tablero  antes 7% >300 0% >1km 0% mediana -1000000000
+a4.0 v110.0 r20.0 original               33 tablero  antes 21% >300 0% >1km 0% mediana -1000000000
+a4.0 v110.0 r20.0 original               33 techo    antes 49% >300 8% >1km 0% mediana -11
+a4.0 v110.0 r20.0 presencia              20 tablero  antes 26% >300 0% >1km 0% mediana -1000000000
+a4.0 v110.0 r20.0 presencia              20 techo    antes 64% >300 8% >1km 0% mediana 50
+a4.0 v110.0 r20.0 presencia              33 tablero  antes 83% >300 55% >1km 3% mediana 329
+a4.0 v110.0 r20.0 presencia              33 techo    antes 92% >300 87% >1km 41% mediana 867
+a4.0 v110.0 r20.0 presencia, sin video   20 tablero  antes 6% >300 0% >1km 0% mediana -1000000000
 a4.0 v110.0 r20.0 presencia, sin video   20 techo    antes 18% >300 2% >1km 0% mediana -1000000000
-a4.0 v110.0 r20.0 presencia, sin video   33 tablero  antes 39% >300 22% >1km 0% mediana -186
-a4.0 v110.0 r20.0 presencia, sin video   33 techo    antes 58% >300 44% >1km 12% mediana 191
+a4.0 v110.0 r20.0 presencia, sin video   33 tablero  antes 39% >300 18% >1km 0% mediana -245
+a4.0 v110.0 r20.0 presencia, sin video   33 techo    antes 57% >300 46% >1km 14% mediana 214

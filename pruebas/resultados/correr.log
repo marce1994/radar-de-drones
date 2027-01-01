@@ -1,58 +1,163 @@
+Listo: /t/c/ext/a_droneid/firmware/esp32c5
 CH1_Normal_P2.zip: OK
 CH6_Normal_P2.zip: OK
 CH11_Normal_P2.zip: OK
+== casos borde
+ok    6 drones a la vez: muestra 4
+ok    6 drones a la vez: 4 pitidos, no uno por mensaje
+ok    desborde del reloj: siguen los 3
+ok    desborde del reloj: vence cada uno a su hora
+ok    desborde del reloj: 3 avisos suenan igual
+ok    mensaje 1 ms más nuevo que el ciclo: no se pierde el drone
+ok    mensaje 1 ms más nuevo que el ciclo: no se apaga la alarma
+ok    mensaje 1 ms más nuevo que el ciclo: no parpadea «Sin radio»
+ok    señal bajo el ruido (-4 dB): anillo grande, no uno de 8 dB
+ok    inf y nan en la señal no la rompen
+ok    ... y se puede dibujar
+ok    dos líneas pegadas no inventan un ID
+ok    EMPTY con ID 0 no es un drone
+ok    modelo viejo con DET y EMPTY: un solo drone
+ok    EMPTY mantiene vivo al drone conocido
+ok    un DET fallido no hereda el ID anterior
+ok    cuadro cortado en cualquier punto: se descarta
+ok    DET cortado en cualquier punto: nunca un ID equivocado
+ok    GPS sin fix 11 min: no dice que te sigue
+ok    aparece el fix y van 2,4 km: todavía no
+ok    pasados los 3 km: te sigue
+ok    GPS que dice «A» sin coordenadas no salta a 0,0
+ok    el aviso de «te sigue» no lo pisa un drone nuevo
+ok    se pierde 10 s cada 3 min: «te sigue» igual (a los 301 s)
+ok    ... y no vuelve a sonar por cada corte corto
+ok    se pierde 155 s cada 3 min: «te sigue» igual (a los 335 s)
+ok    se pierde 300 s cada 3 min: «te sigue» igual (a los 480 s)
+ok    un drone que se lee cada 25 s: un solo pitido
+ok    fuera de la pantalla a los 20 s
+ok    vuelve después de 3 min: avisa otra vez
+ok    a los 10 min se olvida
+ok    40 drones seguidos: siempre hay lugar para el nuevo
+ok    modelo viejo con el primer cuadro cortado: un solo drone
+ok    cuadro con una cifra cambiada en cualquier lugar: se descarta
+ok    ... y el drone se ve igual por su DET
+ok    se pierde el DET de uno y sigue el EMPTY del otro: quedan los dos
+ok    se pierden un DET y el cuadro siguiente: quedan los dos
+ok    ... y también si uno es un modelo viejo
+ok    dos drones sin ID con el mismo número inventado: no dice que te sigue
+ok    uno solo sin ID, seguido casi 7 min: te sigue
+ok    ... ni aunque la C5 se reinicie y vuelva enseguida
+ok    la radio nunca habló: no suena
+ok    20 s callada: todavía no
+ok    más de 25 s callada: 2 pitidos, una sola vez
+ok    volvió y se calló otra vez: avisa de nuevo
+ok    la radio muerta sigue muerta a los 29 días
+ok    dos avisos de hace 29 días no cuentan para la alarma de hoy
+ok    puntaje disparatado: no se usa
+ok    silencio a través del desborde
+ok    ... y vence
+ok    300.000 líneas basura con palabras válidas adentro
+ok    dibuja con cualquier señal sin salirse de la pantalla
+52 bien, 0 mal
+== programa completo en una placa inventada
+ok    pines y baudios de los dos puertos
+ok    arranque de la pantalla: 0xFE primero, después 0x11 y 0x29
+ok    la tabla de arranque se lee entera
+ok    dibuja varias veces por segundo y prende la luz
+ok    fija el sentido de barrido (B6) antes de la orientacion (36): sin eso la imagen sale espejada
+ok    lo que llega a la pantalla es el dibujo, girado 180° y byte alto primero
+ok    sin drones: ni un pitido, ni «Sin radio»
+ok    7 min con un drone: el drone nunca se cae de la lista
+ok    reinicio de la C5: nunca muestra «Sin radio» y le vuelve a pedir que hable
+ok    suena 1 vez al aparecer y 3 al seguirte, nada más
+ok    el perro guardián está puesto y el ciclo le avisa varias veces por segundo
+ok    se muere la C5: «Sin radio», 1 pitido del drone y 2 de aviso, una sola vez
+ok    C5 parada: la vuelve a arrancar, una sola vez
+ok    un CFG dañado no reinicia una C5 que anda bien
+ok    botón con rebotes: silencia y vuelve
+ok    línea de 50 s sin fin y después normal: se recupera
+ok    sin C5: pide cada 2 s, no se cuelga y no suena
+ok    demo con el botón apretado al encender: 2 drones, «te sigue», sin silenciar
+ok    demo: 1 pitido por la señal, 1 por drone y 3 por «te sigue»
+ok    la demo termina sola y arranca lo normal
+20 bien, 0 mal
+== detector de la C5
+ok    silencio total
+ok    señales extremas: ni desbordes ni accesos fuera de lugar
+      ruido: 0 falsas en 1000 (exacto 0), 45 análisis completos
+ok    sólo ruido: no avisa
+ok    un tono: no avisa
+      señal de 15 kHz a 0 dB del ruido: exacto 100, rápido 100 de 100
+ok    el rápido ve lo mismo que el exacto
+      señal de 30 kHz a 0 dB del ruido: exacto 100, rápido 100 de 100
+ok    el rápido ve lo mismo que el exacto
+      señal de 15 kHz a -3 dB del ruido: exacto 100, rápido 100 de 100
+ok    el rápido ve lo mismo que el exacto
+      señal de 30 kHz a -3 dB del ruido: exacto 100, rápido 100 de 100
+ok    el rápido ve lo mismo que el exacto
+8 bien, 0 mal
+== modo de captura
+ok    sin captura: 15 vueltas de los 8 canales en 22,5 s, con cada señal donde está
+ok    ninguna línea pasa de 110 caracteres
+ok    no manda más de una captura por segundo
+ok    manda los ocho canales
+ok    guarda las 14 buenas y descarta las 3 rotas
+ok    cada archivo tiene exactamente lo que captó la placa
+ok    avisa si está saturada
+ok    el detector en la PC dice lo mismo que en la placa
+ok    dibuja las capturas
+9 bien, 0 mal
 == logica de la S3
 20 pruebas ok
 == rafagas reales
-=> mini2_sm rafagas 10 stock 10 sens 10 decodificadas 10
-=> mavic_air_2 rafagas 3 stock 3 sens 3 decodificadas 3
+=> mini2_sm rafagas 10 rafagas que ve 10 sens 10 decodificadas 10
+=> mavic_air_2 rafagas 3 rafagas que ve 3 sens 3 decodificadas 3
 == sensibilidad, video y señales sinteticas
 18000 capturas sinteticas, 0 falsas
 == viajes
 a1.0 v110.0 r10.0 original               20 tablero  antes 3% >300 0% >1km 0% mediana -1000000000
-a1.0 v110.0 r10.0 original               20 techo    antes 9% >300 0% >1km 0% mediana -1000000000
-a1.0 v110.0 r10.0 original               33 tablero  antes 20% >300 10% >1km 0% mediana -1000000000
-a1.0 v110.0 r10.0 original               33 techo    antes 36% >300 25% >1km 6% mediana -393
-a1.0 v110.0 r10.0 presencia              20 tablero  antes 72% >300 27% >1km 0% mediana 154
-a1.0 v110.0 r10.0 presencia              20 techo    antes 80% >300 67% >1km 13% mediana 514
-a1.0 v110.0 r10.0 presencia              33 tablero  antes 86% >300 84% >1km 65% mediana 1302
-a1.0 v110.0 r10.0 presencia              33 techo    antes 95% >300 94% >1km 91% mediana 2920
-a1.0 v110.0 r10.0 presencia, sin video   20 tablero  antes 6% >300 2% >1km 0% mediana -1000000000
-a1.0 v110.0 r10.0 presencia, sin video   20 techo    antes 13% >300 9% >1km 1% mediana -1000000000
-a1.0 v110.0 r10.0 presencia, sin video   33 tablero  antes 29% >300 25% >1km 12% mediana -1000000000
-a1.0 v110.0 r10.0 presencia, sin video   33 techo    antes 52% >300 48% >1km 34% mediana 120
-a4.0 v110.0 r10.0 original               20 tablero  antes 10% >300 0% >1km 0% mediana -1000000000
-a4.0 v110.0 r10.0 original               20 techo    antes 34% >300 2% >1km 0% mediana -143
-a4.0 v110.0 r10.0 original               33 tablero  antes 64% >300 26% >1km 2% mediana 113
-a4.0 v110.0 r10.0 original               33 techo    antes 87% >300 70% >1km 18% mediana 517
-a4.0 v110.0 r10.0 presencia              20 tablero  antes 76% >300 31% >1km 0% mediana 179
-a4.0 v110.0 r10.0 presencia              20 techo    antes 87% >300 72% >1km 15% mediana 557
-a4.0 v110.0 r10.0 presencia              33 tablero  antes 96% >300 94% >1km 81% mediana 1631
-a4.0 v110.0 r10.0 presencia              33 techo    antes 100% >300 100% >1km 97% mediana 2976
-a4.0 v110.0 r10.0 presencia, sin video   20 tablero  antes 28% >300 11% >1km 0% mediana -1000000000
-a4.0 v110.0 r10.0 presencia, sin video   20 techo    antes 51% >300 35% >1km 3% mediana 13
-a4.0 v110.0 r10.0 presencia, sin video   33 tablero  antes 76% >300 68% >1km 38% mediana 745
-a4.0 v110.0 r10.0 presencia, sin video   33 techo    antes 94% >300 91% >1km 78% mediana 2053
+a1.0 v110.0 r10.0 original               20 techo    antes 8% >300 0% >1km 0% mediana -1000000000
+a1.0 v110.0 r10.0 original               33 tablero  antes 22% >300 8% >1km 0% mediana -1000000000
+a1.0 v110.0 r10.0 original               33 techo    antes 42% >300 24% >1km 5% mediana -197
+a1.0 v110.0 r10.0 presencia              20 tablero  antes 71% >300 27% >1km 0% mediana 147
+a1.0 v110.0 r10.0 presencia              20 techo    antes 80% >300 63% >1km 15% mediana 455
+a1.0 v110.0 r10.0 presencia              33 tablero  antes 88% >300 84% >1km 64% mediana 1344
+a1.0 v110.0 r10.0 presencia              33 techo    antes 95% >300 94% >1km 90% mediana 2783
+a1.0 v110.0 r10.0 presencia, sin video   20 tablero  antes 7% >300 2% >1km 0% mediana -1000000000
+a1.0 v110.0 r10.0 presencia, sin video   20 techo    antes 15% >300 8% >1km 1% mediana -1000000000
+a1.0 v110.0 r10.0 presencia, sin video   33 tablero  antes 30% >300 24% >1km 13% mediana -1000000000
+a1.0 v110.0 r10.0 presencia, sin video   33 techo    antes 42% >300 38% >1km 26% mediana -1000000000
+a4.0 v110.0 r10.0 original               20 tablero  antes 9% >300 0% >1km 0% mediana -1000000000
+a4.0 v110.0 r10.0 original               20 techo    antes 33% >300 2% >1km 0% mediana -161
+a4.0 v110.0 r10.0 original               33 tablero  antes 65% >300 27% >1km 1% mediana 138
+a4.0 v110.0 r10.0 original               33 techo    antes 88% >300 70% >1km 19% mediana 559
+a4.0 v110.0 r10.0 presencia              20 tablero  antes 78% >300 29% >1km 0% mediana 186
+a4.0 v110.0 r10.0 presencia              20 techo    antes 87% >300 75% >1km 18% mediana 574
+a4.0 v110.0 r10.0 presencia              33 tablero  antes 95% >300 94% >1km 77% mediana 1602
+a4.0 v110.0 r10.0 presencia              33 techo    antes 99% >300 99% >1km 96% mediana 3039
+a4.0 v110.0 r10.0 presencia, sin video   20 tablero  antes 27% >300 8% >1km 0% mediana -1000000000
+a4.0 v110.0 r10.0 presencia, sin video   20 techo    antes 48% >300 34% >1km 4% mediana -36
+a4.0 v110.0 r10.0 presencia, sin video   33 tablero  antes 73% >300 66% >1km 40% mediana 749
+a4.0 v110.0 r10.0 presencia, sin video   33 techo    antes 92% >300 88% >1km 75% mediana 1926
 == punta a punta
 avisaron 24 de 24 con drone y 0 de 12 sin drone
 == Wi-Fi real
-CH1 1 [4, 7, 12, 15] 4836 1
-CH1 2 [2, 5, 8, 13] 4836 4
-CH1 0 [3, 6, 9, 11, 14] 6045 3
-CH6 1 [4, 7] 2418 2
+CH1 2 [2, 5, 8, 13] 4836 0
+CH1 1 [4, 7, 12, 15] 4836 0
+CH1 0 [3, 6, 9, 11, 14] 6045 0
+CH6 1 [4, 7] 2418 1
+CH6 0 [3, 6, 9] 3627 0
 CH6 2 [5, 8] 2418 0
-CH6 0 [3, 6, 9] 3627 1
 CH11 0 [4, 7, 12, 15] 4836 1
 CH11 1 [2, 5, 8, 13] 4836 1
-CH11 2 [3, 6, 9, 14] 4836 13
-canales afectados 1 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.014 0.    0.001 0.   ] | peor CH11 P3 [0.44 0.   0.04 0.  ] | grabaciones con 0: 28 de 32
-canales afectados 2 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.134 0.009 0.029 0.002] | peor CH11 P3 [4.16 0.29 0.93 0.08] | grabaciones con 0: 25 de 32
-canales afectados 4 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.876 0.16  0.357 0.071] | peor CH11 P3 [26.56  5.1  11.3   2.26] | grabaciones con 0: 22 de 32
-codigo C 272 python 272
-(3, 6) avisan 24 de 24, min/mediana/max 331 425 652 antes de 300 m: 24
-(4, 6) avisan 24 de 24, min/mediana/max 285 377 606 antes de 300 m: 18
-(4, 8) avisan 24 de 24, min/mediana/max 291 400 623 antes de 300 m: 20
-(5, 8) avisan 24 de 24, min/mediana/max 285 336 577 antes de 300 m: 17
-semillas 8 rafagas por punto 480 50%: presencia -6.1 nota 8.0 lee 11.5 | ventaja 14.1 / 17.6
-pasadas 324 415.0 644
-26 22
+CH11 2 [3, 6, 9, 14] 4836 12
+canales afectados 1 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.01  0.    0.001 0.   ] | peor CH11 P3 [0.3  0.01 0.04 0.  ] | grabaciones con 0: 31 de 32
+canales afectados 2 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.099 0.006 0.02  0.002] | peor CH11 P3 [3.17 0.18 0.63 0.05] | grabaciones con 0: 30 de 32
+canales afectados 4 | reglas [(3, 6), (4, 6), (4, 8), (5, 8)] | promedio/h [0.661 0.111 0.255 0.046] | peor CH11 P3 [21.07  3.54  8.15  1.46] | grabaciones con 0: 28 de 32
+codigo C 248 python 248
+(3, 6) avisan 24 de 24, min/mediana/max 285 423 652 antes de 300 m: 23
+(4, 6) avisan 24 de 24, min/mediana/max 245 377 606 antes de 300 m: 17
+(4, 8) avisan 24 de 24, min/mediana/max 285 377 623 antes de 300 m: 19
+(5, 8) avisan 24 de 24, min/mediana/max 239 334 577 antes de 300 m: 15
+semillas 8 rafagas por punto 480 50%: presencia -6.0 nota 7.8 lee 11.3 | ventaja 13.8 / 17.3
+pasadas 278 415.0 644
+15 28
+{('original', '20', 'tablero'): [0, 0], ('original', '20', 'techo'): [0, 2], ('original', '33', 'tablero'): [8, 27], ('original', '33', 'techo'): [24, 70], ('presencia', '20', 'tablero'): [27, 29], ('presencia', '20', 'techo'): [63, 75], ('presencia', '33', 'tablero'): [84, 94], ('presencia', '33', 'techo'): [94, 99], ('presencia, sin video', '20', 'tablero'): [2, 8], ('presencia, sin video', '20', 'techo'): [8, 34], ('presencia, sin video', '33', 'tablero'): [24, 66], ('presencia, sin video', '33', 'techo'): [38, 88]}
+salida 0

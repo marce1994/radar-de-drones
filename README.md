@@ -151,7 +151,7 @@ Comprá algún tornillo e inserto de más: son muy chicos y se pierden.
 ## Cargar los programas
 
 > [!NOTE]
-> La última versión del programa de la pantalla (S3) se probó en PC, pero todavía no se compiló con ESP-IDF. **Antes de comprar la S3**, corré el paso 5 sin la palabra `flash`: no hace falta tener la placa. Si te da un error, abrí un *issue*.
+> Los programas de las dos placas compilan con el ESP-IDF de esta guía, pero **nadie los cargó todavía en una placa real**. Si algo te da un error, abrí un *issue*.
 
 Los comandos son para Ubuntu 24.04. En Mac no lo probamos. **¿Tenés Windows?** Primero hacé [estos pasos](docs/windows.md) y después seguí acá.
 
@@ -189,12 +189,13 @@ git clone https://github.com/marce1994/radar-de-drones
 
 ```bash
 cd ~/radar-de-drones
-# Firmware abierto + el parche de este repo
+# Firmware abierto + los dos parches de este repo, en este orden
 git clone https://github.com/esevenboy/ESP32-DroneID
 cd ESP32-DroneID
 git checkout 612998684330b299bc477c519d63672d05e337aa
 git submodule update --init --recursive
 git apply ../firmware/c5/presencia-xiao-c5.patch
+git apply ../firmware/c5/rapido-xiao-c5.patch
 cd firmware/esp32c5
 idf.py -B build/x -D SDKCONFIG=build/x/sdkconfig \
   -D SDKCONFIG_DEFAULTS="sdkconfig.defaults;boards/xiao-esp32c5.defaults" \
@@ -202,6 +203,8 @@ idf.py -B build/x -D SDKCONFIG=build/x/sdkconfig \
 ```
 
 Tarda varios minutos. Salió bien si al final dice `Hash of data verified` y `Hard resetting`, sin ninguna línea con *error*. Para volver a cargarla sin empezar de cero: `idf.py -B build/x flash`, en esa misma carpeta.
+
+El segundo parche acelera la búsqueda. Si te da problemas, sacá esa línea y empezá de nuevo desde `git clone`: el primero funciona solo, pero tarda mucho más en leer el ID.
 
 **4. Probar solo la C5:**
 
@@ -217,6 +220,8 @@ python firmware/c5/escuchar.py /dev/ttyACM0
 ```
 
 Lo de la derecha de las flechas no aparece. «La C5 está viva» tiene que salir cada unos 10 segundos. Para cortar, **Ctrl+C**. Recién ahí prendé el drone **y el control**, con video en pantalla. Empezá a 20 metros. Si no aparece nada, desde la app del drone fijá la transmisión en 2,4 GHz y después en 5,8, y probá con cada una.
+
+Para medir la velocidad real de tu placa, sin ningún drone cerca: `python firmware/c5/banco.py /dev/ttyACM0`. Tarda unos minutos y guarda un `banco-<fecha>.txt`. Si abrís un *issue*, adjuntalo.
 
 **5. Cargar la S3.** Solo la S3 enchufada:
 
@@ -288,7 +293,9 @@ El ruido se cancela y la copia se acumula, así que encuentra señales **más d�
 | Separación de portadoras | 15 kHz (retardo de 1.333 muestras) y 30 kHz (667) |
 | Umbral de ρ | 0,190 a 15 kHz · 0,215 a 30 kHz, y 2,5 veces el resto de las fases |
 | Descarte de Bluetooth y tonos | Correlación a 0,2 µs mayor que 0,35 |
-| Costo en la C5 | ~8 ms por captura (estimado), casi todo en enteros: el chip no tiene FPU |
+| Costo en la C5 | Un filtro rápido de ~1 ms mira cada captura. El detector exacto, de ~7 ms, corre solo si el filtro ve algo: 1 de cada 10 capturas con ruido y 1 de cada 5 con Wi-Fi real. Los tiempos son estimados: falta medirlos en la placa |
+| Velocidad de búsqueda | 518 capturas por segundo con ruido solo, contra 86 sin el segundo parche (simulado). Cerca de un router va a ser menos |
+| Primer ID, señal fuerte | ~5 s de mediana, contra 65 s sin el segundo parche (simulado, 24 corridas con mucha dispersión) |
 | Memoria | 45 KB prestados del decodificador, que está libre en ese momento |
 | Recorrido | 8 canales, 4 capturas en cada uno, ~1,5 s la vuelta |
 | Para sonar | 3 avisos en 6 segundos. Si leyó el ID, al primero |
@@ -311,7 +318,7 @@ En simulación, depende mucho de la potencia del drone y de dónde esté la ante
 |---|---|
 | ID de Mini 2 y Mavic Air 2, señal fuerte | 13 de 13 leídos |
 | Video de Air 3S / Air 2S / Mini 5 Pro, señal fuerte | 46 % / 40 % / 26 % de las capturas, promedio de 4 canales |
-| Falsas detecciones con Wi-Fi real | 26 en 38.688 capturas, antes del filtro de 3 avisos. La mitad, por un solo router |
+| Falsas detecciones con Wi-Fi real | 25 en 38.688 capturas (26 sin el segundo parche), antes del filtro de 3 avisos. La mitad, por un solo router |
 | Matrice y otros DJI profesionales | **Sin probar:** no encontramos grabaciones públicas |
 
 Cerca de un router puede dar falsas alarmas. En el peor caso simulado sonó unas **27 veces por hora**. Si te pasa, subí `RC_PRES_ON` a 4 en `firmware/s3/main/radar_core.h` y [volvé a cargar la S3](#cargar-los-programas): en esa simulación bajó a unas 5, y avisa unos 50 m más tarde.

@@ -1,0 +1,586 @@
+diff --git a/firmware/esp32c5/main/CMakeLists.txt b/firmware/esp32c5/main/CMakeLists.txt
+index fb68e61..3dfaa08 100644
+--- a/firmware/esp32c5/main/CMakeLists.txt
++++ b/firmware/esp32c5/main/CMakeLists.txt
+@@ -20,13 +20,17 @@ set(sdr_sources
+     "${sdr}/common/rx_recalibration.c"
+     "${sdr}/common/rx_calibration_state.c")
+ 
+-idf_component_register(SRCS "droneid_receiver.c" "c5_detect.c" "sens.c" "spectrum_stub.c" ${sdr_sources}
++idf_component_register(SRCS "droneid_receiver.c" "c5_fast.c" "sens1.c" "sens.c" "spectrum_stub.c" ${sdr_sources}
+                        INCLUDE_DIRS "."
+                        PRIV_INCLUDE_DIRS "${sdr}" "${sdr}/common" "${sdr}/targets/esp32c5" "${sdr}/diagnostics"
+                        REQUIRES droneid esp_driver_gpio esp_driver_rmt esp_driver_uart esp_driver_usb_serial_jtag
+                                 esp_hw_support esp_phy esp_wifi esp_timer nvs_flash esp-dsp)
+ 
+ target_compile_options(${COMPONENT_LIB} PRIVATE -O2)
++# idf.py -D BENCH_OC=1: agrega la prueba de PLL por encima de 480 MHz (BENCH O)
++if(BENCH_OC)
++    target_compile_definitions(${COMPONENT_LIB} PRIVATE BENCH_OC=1)
++endif()
+ 
+ # Version record reported by ESP-SDR's VERSION command: revision of this repository and build time.
+ idf_build_get_property(python PYTHON)
+diff --git a/firmware/esp32c5/main/bench.inc b/firmware/esp32c5/main/bench.inc
+new file mode 100644
+index 0000000..ab688ce
+--- /dev/null
++++ b/firmware/esp32c5/main/bench.inc
+@@ -0,0 +1,161 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++/* Banco de pruebas para la C5 real. Comando serie: BENCH <T|D|R|P|O> [n]. Solo recepcion, salvo lo que ya hace ESP-SDR.
++ *   T  ciclos de cada etapa (captura, marcas, detectores exactos y rapidos), primera vez (cache fria) y minimo
++ *   D  aire real: por canal, cuanto coinciden el detector exacto y el rapido, y cuantas veces llama al exacto
++ *   R  resintonia con y sin recalibrar la continua: tiempo, continua y ruido que quedan
++ *   P  captura disparada por registros, sin esperar: ¿completa?, ¿cuanto queda libre la CPU?
++ *   O  PLL a mas de 480 MHz (solo si se compila con -DBENCH_OC=1). Corta el USB unos milisegundos. */
++#include "esp_attr.h"
++#include "esp_cpu.h"
++static void bench_say(const char *f, ...) {
++	char b[256]; va_list a; va_start(a, f); int n = vsnprintf(b, sizeof(b), f, a); va_end(a);
++	if (n > 0) burst_serial_send(b, n < (int)sizeof(b) ? (size_t)n : sizeof(b) - 1);
++}
++struct bench_s { uint32_t first, min, max, n; uint64_t sum; };
++static void bench_add(struct bench_s *s, uint32_t c) { if (!s->n++) s->first = s->min = c; if (c < s->min) s->min = c; if (c > s->max) s->max = c; s->sum += c; }
++static void bench_out(const char *k, const struct bench_s *s) {
++	bench_say("BENCH T %s n=%u primera=%u min=%u media=%u max=%u\n", k, (unsigned)s->n, (unsigned)s->first, (unsigned)s->min, (unsigned)(s->n ? s->sum / s->n : 0), (unsigned)s->max);
++}
++#define BT(s, x) do { const uint32_t c0_ = esp_cpu_get_cycle_count(); x; bench_add(&(s), esp_cpu_get_cycle_count() - c0_); } while (0)
++
++static void bench_times(unsigned n) {
++	struct bench_s cap = {0}, fill = {0}, sparse = {0}, ex = {0}, fa = {0}, wx = {0}, w1 = {0}, w3 = {0}, cp = {0}, de = {0};
++	struct c5d_result r; struct sens_result s; struct ddec_result d; int64_t ts; unsigned bad = 0;
++	did_tune(0);
++	for (unsigned k = 0; k < n; k++) {
++		bool ok; BT(cap, ok = did_capture(DID_RATE, 0, &ts)); if (!ok) { bad++; continue; }
++		BT(ex, c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &r)); BT(fa, c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &r, did.mem));
++		BT(wx, sens_find(IQ_BUFFER, did.mem, &s)); BT(w1, sens_find_fast(IQ_BUFFER, did.mem, &s, 1)); BT(w3, sens_find_fast(IQ_BUFFER, did.mem, &s, 3));
++		if (k < 4) { BT(cp, ddec_copy20(IQ_BUFFER, DID_CAP_N, 0, did.mem)); BT(de, ddec_decode(did.mem, &d)); }
++		BT(fill, for (unsigned j = 0; j < DID_CAP_N; j++) ((volatile uint32_t *)IQ_BUFFER)[j] = DID_CAP_FILL);
++		BT(sparse, for (unsigned j = 0; j < DID_CAP_N; j += 97) ((volatile uint32_t *)IQ_BUFFER)[j] = DID_CAP_FILL);
++		if (!(k & 15)) vTaskDelay(1);
++	}
++	bench_out("captura", &cap); bench_out("marcas_todas", &fill); bench_out("marcas_97", &sparse);
++	bench_out("busqueda_exacta", &ex); bench_out("busqueda_rapida", &fa);
++	bench_out("debil_exacto", &wx); bench_out("debil_rapido_15", &w1); bench_out("debil_rapido_15_30", &w3);
++	bench_out("copia", &cp); bench_out("decodificar", &de); bench_say("BENCH T fallidas=%u\n", bad);
++}
++
++static void bench_air(unsigned n) {
++	for (int ch = 0; ch < DID_NCH; ch++) {
++		unsigned e = 0, f = 0, full = 0, lost = 0, lostfull = 0, extra = 0, calls = 0, we = 0, wf = 0, wl = 0, wc = 0, got = 0;
++		struct c5d_result a, b; struct sens_result s; int64_t ts; did_tune(ch);
++		for (unsigned k = 0; k < n; k++) {
++			if (!did_capture(DID_RATE, 0, &ts)) continue;
++			if (got++ < 8) { c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &a); continue; } /* aprende el ruido del canal */
++			const int x = c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &a), y = c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &b, did.mem); calls += c5d_pre_full;
++			e += x > 0; f += y > 0; full += x > 0 && a.full; lost += x > 0 && !y; lostfull += x > 0 && a.full && !y; extra += y > 0 && !x;
++			const int p = sens_find(IQ_BUFFER, did.mem, &s), q = sens_find_fast(IQ_BUFFER, did.mem, &s, 3); we += p > 0; wf += q > 0; wl += p > 0 && !q; wc += sens1_full;
++			if (!(k & 15)) vTaskDelay(1);
++		}
++		bench_say("BENCH D mhz=%u n=%u fuerte: exacto=%u completas=%u rapido=%u perdidas=%u perdidas_completas=%u nuevas=%u analisis=%u | debil: exacto=%u rapido=%u perdidas=%u analisis=%u\n",
++			k_did_mhz[ch], got, e, full, f, lost, lostfull, extra, calls, we, wf, wl, wc);
++	}
++}
++
++/* Cambia de canal como prepare_rx(), pero sin rx_recalibrate(): mantiene las tablas de continua del ultimo canal. */
++static void bench_tune_nocal(int ch) {
++	frequency_mhz = k_did_mhz[ch]; gain_code = did.gain[ch];
++	phy_chip_set_chan(frequency_mhz, rx_channel_mode);
++	phy_stop_tx_tone(1); phy_pbus_workmode(); phy_pbus_xpd_tx_off(); phy_pbus_xpd_rx_on(1); phy_set_rxclk_en(1);
++	if (rx_filter >= 0) phy_rx_filter_mode((unsigned)rx_filter);
++	gain_apply(); rx_ready = true;
++}
++static void bench_level(const char *k, int ch, uint32_t us) {
++	int64_t ts, si = 0, sq = 0; uint64_t emin = ~0ull; unsigned n = 0, bad = 0; uint32_t clip = 0;
++	const bool stale = rx_recalibration_stale();
++	for (int c = 0; c < 12; c++) {
++		if (!did_capture(DID_RATE, 0, &ts)) { bad++; continue; }
++		for (unsigned b = 0; b + 512 <= DID_CAP_N; b += 512) { /* el bloque mas quieto: ruido del receptor, sin paquetes */
++			int32_t a = 0, q = 0; uint64_t e = 0;
++			for (unsigned j = 0; j < 512; j++) { const int i = (int32_t)(IQ_BUFFER[b + j] << 22) >> 22, z = (int32_t)(IQ_BUFFER[b + j] << 12) >> 22; a += i; q += z; e += (uint32_t)(i * i + z * z); clip += i > 509 || i < -510; }
++			const uint64_t v = e - ((uint64_t)((int64_t)a * a + (int64_t)q * q) >> 9); if (v < emin) { emin = v; si = a; sq = q; n = 512; }
++		}
++	}
++	bench_say("BENCH R %s mhz=%u us=%u vencida=%d fallidas=%u continua_i=%d continua_q=%d potencia_ruido=%u saturadas=%u\n", k, k_did_mhz[ch], (unsigned)us, stale, bad,
++		n ? (int)(si * 10 / (int)n) : 0, n ? (int)(sq * 10 / (int)n) : 0, (unsigned)(emin / 512), (unsigned)clip);
++}
++static void bench_retune(unsigned n) {
++	for (unsigned p = 0; p < n; p++) for (int ch = 0; ch < DID_NCH; ch++) {
++		int64_t t = esp_timer_get_time(); did_tune(ch); const uint32_t con = (uint32_t)(esp_timer_get_time() - t); bench_level("con", ch, con);
++		did_tune(ch < 4 ? (ch + 1) % 4 : 4 + (ch - 3) % 4); /* viene de otro canal de la misma banda, recien calibrado */
++		t = esp_timer_get_time(); bench_tune_nocal(ch); const uint32_t sin = (uint32_t)(esp_timer_get_time() - t); bench_level("sin", ch, sin);
++		did_tune(ch < 4 ? 5 : 1); t = esp_timer_get_time(); bench_tune_nocal(ch); bench_level("sin_otra_banda", ch, (uint32_t)(esp_timer_get_time() - t));
++	}
++	rx_ready = false; did_tune(0);
++}
++
++/* adctrig() deja el volcado configurado; despues alcanza con repetir el pulso. Misma secuencia que la sonda de ESP-SDR
++ * para la C5 (acquire_iq con SAMPLE_RATE_PROBE), conservando la fuente que dejo adctrig(). */
++static void bench_overlap(unsigned n) {
++	int64_t ts; did_tune(0); struct bench_s arm = {0}, tot = {0}; unsigned full = 0, part = 0, none = 0, tmo = 0, edge = 0;
++	unsigned sv[2]; uint32_t work = 0;
++	if (!did_capture(DID_RATE, 0, &ts)) { bench_say("ERR BENCH P captura\n"); return; }
++	bench_say("BENCH P reg9004=%08x reg9008=%08x reg9018=%08x dueno=%08x\n", (unsigned)REG_READ(0x600a9004u), (unsigned)REG_READ(0x600a9008u), (unsigned)REG_READ(0x600a9018u), (unsigned)REG_READ(SRAM_OWNER_REG));
++	for (unsigned k = 0; k < n; k++) {
++		for (unsigned j = 0; j < DID_CAP_N; j++) IQ_BUFFER[j] = DID_CAP_FILL;
++		for (unsigned j = 0; j < 4; j++) IQ_BUFFER[DID_CAP_N + j] = DID_CAP_GUARD ^ j;
++		rx_analog_apply(sv); const uint32_t owner = REG_READ(SRAM_OWNER_REG), c0 = esp_cpu_get_cycle_count();
++		REG_WRITE(SRAM_OWNER_REG, (owner & ~0xf00u) | 0x10200u);
++		const uint32_t ctrl = 0x80000000u | DID_CAP_N; REG_WRITE(0x600a9004u, ctrl); REG_WRITE(0x600a9004u, ctrl | (1u << 19)); REG_WRITE(0x600a9004u, ctrl);
++		bench_add(&arm, esp_cpu_get_cycle_count() - c0);
++		const int64_t t0 = esp_timer_get_time(); bool done = false;
++		while (!(done = REG_READ(0x600a9004u) & (1u << 22)) && esp_timer_get_time() - t0 < 5000) work++; /* aca la CPU esta libre (sin tocar 0x40820000-0x4083ffff) */
++		bench_add(&tot, esp_cpu_get_cycle_count() - c0); REG_WRITE(0x600a9004u, 0); REG_WRITE(SRAM_OWNER_REG, owner); rx_analog_restore(sv);
++		unsigned w = 0; for (unsigned j = 0; j < DID_CAP_N; j++) w += IQ_BUFFER[j] != DID_CAP_FILL;
++		for (unsigned j = 0; j < 4; j++) if (IQ_BUFFER[DID_CAP_N + j] != (DID_CAP_GUARD ^ j)) { edge++; break; }
++		if (!done) tmo++;
++		if (w == DID_CAP_N) full++; else if (w) part++; else none++;
++		vTaskDelay(1);
++	}
++	bench_out("P_armar", &arm); bench_out("P_total", &tot);
++	bench_say("BENCH P n=%u completas=%u parciales=%u vacias=%u sin_aviso=%u desbordes=%u vueltas_libres=%u\n", n, full, part, none, tmo, edge, (unsigned)(n ? work / n : 0));
++}
++
++#if defined(BENCH_OC) && BENCH_OC
++/* Sube el PLL (480 MHz -> xtal x div), mide la CPU contra el reloj del cristal y vuelve a 480 antes de usar el USB.
++ * La CPU pasa al cristal mientras el PLL se engancha. Todo lo que corre con el PLL cambiado esta en IRAM. */
++#include "hal/clk_tree_ll.h"
++#include "soc/rtc.h"
++struct bench_oc { uint32_t us, cyc, sum, lock; };
++static uint32_t IRAM_ATTR __attribute__((noinline)) bench_crunch(uint32_t n) { uint32_t x = 0x12345678u, s = 0; while (n--) { x ^= x << 13; x ^= x >> 17; x ^= x << 5; s += x * 2654435761u; s ^= (s / ((x & 255) + 1)); } return s; }
++static void IRAM_ATTR __attribute__((noinline)) bench_pll(uint32_t div) {
++	clk_ll_bbpll_calibration_start(); REGI2C_WRITE(I2C_BBPLL, I2C_BBPLL_OC_DIV_7_0, div);
++	for (uint32_t k = 0; k < 20000 && !clk_ll_bbpll_calibration_is_done(); k++) { }
++	esp_rom_delay_us(20); clk_ll_bbpll_calibration_stop();
++}
++static void IRAM_ATTR __attribute__((noinline)) bench_oc_run(uint32_t div, uint32_t nom, uint32_t loops, struct bench_oc *o) {
++	rtc_cpu_freq_config_t old; rtc_clk_cpu_freq_get_config(&old);
++	portDISABLE_INTERRUPTS();
++	rtc_clk_cpu_freq_set_xtal(); bench_pll(div); o->lock = clk_ll_bbpll_calibration_is_done(); rtc_clk_cpu_freq_set_config_fast(&old);
++	const int64_t t = esp_timer_get_time(); const uint32_t c = esp_cpu_get_cycle_count();
++	o->sum = bench_crunch(loops); o->cyc = esp_cpu_get_cycle_count() - c; o->us = (uint32_t)(esp_timer_get_time() - t);
++	rtc_clk_cpu_freq_set_xtal(); bench_pll(nom); rtc_clk_cpu_freq_set_config_fast(&old);
++	portENABLE_INTERRUPTS();
++}
++static void bench_oc(unsigned extra) {
++	const uint32_t xt = (uint32_t)rtc_clk_xtal_freq_get(), nom = xt == 48 ? 10 : 12; struct bench_oc a, b;
++	if (extra > 2) extra = 2;
++	bench_say("BENCH O cristal=%u div=%u\n", (unsigned)xt, (unsigned)nom);
++	vTaskDelay(20); bench_oc_run(nom, nom, 200000, &a); vTaskDelay(200);
++	bench_say("BENCH O div=%u us=%u ciclos=%u suma=%08x enganche=%u\n", (unsigned)nom, (unsigned)a.us, (unsigned)a.cyc, (unsigned)a.sum, (unsigned)a.lock);
++	for (uint32_t d = nom + 1; d <= nom + extra; d++) {
++		vTaskDelay(20); bench_oc_run(d, nom, 200000, &b); vTaskDelay(200);
++		bench_say("BENCH O div=%u us=%u ciclos=%u suma=%08x enganche=%u %s\n", (unsigned)d, (unsigned)b.us, (unsigned)b.cyc, (unsigned)b.sum, (unsigned)b.lock, a.sum == b.sum ? "ok" : "MAL");
++	}
++}
++#endif
++
++static bool bench_command(const char *line) {
++	char m = 0; unsigned n = 0; if (strncmp(line, "BENCH ", 6)) return false;
++	const int q = sscanf(line, "BENCH %c %u", &m, &n); if (q < 2) n = m == 'T' ? 64 : m == 'D' ? 300 : m == 'R' ? 2 : m == 'P' ? 50 : 1;
++	if (n > 5000) n = 5000;
++	if (!did.mem) { bench_say("ERR BENCH memoria\n"); return true; }
++	if (m == 'T') bench_times(n); else if (m == 'D') bench_air(n); else if (m == 'R') bench_retune(n); else if (m == 'P') bench_overlap(n);
++#if defined(BENCH_OC) && BENCH_OC
++	else if (m == 'O') bench_oc(n);
++#endif
++	else { bench_say("ERR BENCH uso\n"); return true; }
++	bench_say("BENCH %c FIN\n", m); return true;
++}
+diff --git a/firmware/esp32c5/main/c5_fast.c b/firmware/esp32c5/main/c5_fast.c
+new file mode 100644
+index 0000000..2fddd1b
+--- /dev/null
++++ b/firmware/esp32c5/main/c5_fast.c
+@@ -0,0 +1,212 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++/*
++ * c5_detect: DroneID burst detector for ESP32-C5 IQ snapshots (energy run + cyclic prefix test).
++ * See c5_detect.h for the algorithm overview.
++ */
++#include "c5_detect.h"
++
++#include <math.h>
++#include <string.h>
++
++#define MAXB 256
++
++static int32_t g_dci, g_dcq;     /* DC of the previous capture */
++static uint32_t g_noise;          /* noise floor per block (0: not yet estimated) */
++static uint32_t g_e[MAXB];
++static uint8_t g_clip[MAXB];       /* clipped samples per block */
++
++static inline int wi(uint32_t w) { return (int32_t)(w << 22) >> 22; }
++static inline int wq(uint32_t w) { return (int32_t)(w << 12) >> 22; }
++
++void c5d_default_config(struct c5d_config *cfg)
++{
++	cfg->thr_factor = 6.0f;
++	cfg->min_blocks = 48;
++	cfg->max_blocks = 212;
++	cfg->rho_min = 35;
++	cfg->dec_blocks = 135;
++}
++
++void c5d_set_noise(uint32_t noise_block) { g_noise = noise_block; }
++uint32_t c5d_noise(void) { return g_noise; }
++
++/* normalized correlation (x1000) at lag L over [a0, a1) */
++static int rho_at(const uint32_t *w, int32_t a0, int32_t a1, int L)
++{
++	if (a1 - a0 < L + 256) return 0;
++	int64_t cr = 0, ci = 0, e1 = 0, e2 = 0;
++	const int32_t di = g_dci, dq = g_dcq;
++	for (int32_t k = a0; k + L < a1; k++) {
++		const uint32_t u = w[k], v = w[k + L];
++		const int32_t i1 = wi(u) - di, q1 = wq(u) - dq, i2 = wi(v) - di, q2 = wq(v) - dq;
++		cr += i1 * i2 + q1 * q2;
++		ci += q1 * i2 - i1 * q2;
++		e1 += i1 * i1 + q1 * q1;
++		e2 += i2 * i2 + q2 * q2;
++	}
++	const double m = sqrt((double)cr * (double)cr + (double)ci * (double)ci) / sqrt((double)e1 * (double)e2 + 1.0);
++	return (int)(m * 1000.0);
++}
++
++/* energy of 16 samples starting at k */
++static uint32_t e16(const uint32_t *w, int32_t k)
++{
++	uint32_t e = 0;
++	for (int j = 0; j < 16; j++) {
++		const int32_t i = wi(w[k + j]) - g_dci, q = wq(w[k + j]) - g_dcq;
++		e += (uint32_t)(i * i + q * q);
++	}
++	return e;
++}
++
++int c5d_find(const uint32_t *w, uint32_t n, const struct c5d_config *cfg, struct c5d_result *r)
++{
++	memset(r, 0, sizeof(*r));
++	r->start20 = r->end20 = -1;
++	int nb = (int)(n / C5D_BLK);
++	if (nb > MAXB) nb = MAXB;
++	/* 1. energy per block and DC */
++	int64_t si = 0, sq = 0;
++	uint32_t emin = 0xffffffffu, clip = 0;
++	for (int b = 0; b < nb; b++) {
++		const uint32_t *p = w + b * C5D_BLK;
++		uint32_t e = 0, cb = 0;
++		for (int k = 0; k < C5D_BLK; k++) {
++			const int32_t i = wi(p[k]), q = wq(p[k]);
++			si += i;
++			sq += q;
++			cb += (uint32_t)(i + C5D_CLIP - 1) > 2 * C5D_CLIP - 2 || (uint32_t)(q + C5D_CLIP - 1) > 2 * C5D_CLIP - 2;
++			const int32_t a = i - g_dci, c = q - g_dcq;
++			e += (uint32_t)(a * a + c * c);
++		}
++		g_e[b] = e;
++		g_clip[b] = (uint8_t)cb;
++		clip += cb;
++		if (e < emin) emin = e;
++	}
++	g_dci = (int32_t)(si / (nb * C5D_BLK));
++	g_dcq = (int32_t)(sq / (nb * C5D_BLK));
++	/* noise floor: drops immediately to the capture minimum (with margin for per-block variance), rises slowly */
++	const uint32_t est = emin + emin / 4;
++	r->est = est;
++	r->clip = clip;
++	if (!g_noise || est < g_noise) g_noise = est;
++	else g_noise += (est - g_noise) / 64 + 1;
++	/* a burst never fills the capture (12865 of 16380 samples): if this capture's minimum is above the floor
++	 * (background interference), the capture's own floor is used */
++	r->noise = est > g_noise ? est : g_noise;
++	const uint32_t thr = (uint32_t)((float)r->noise * cfg->thr_factor);
++	/* 2. longest run above the threshold (single-block gaps allowed) */
++	int best0 = -1, best1 = -1, cur0 = -1, gap = 0;
++	for (int b = 0; b <= nb; b++) {
++		const int on = b < nb && g_e[b] > thr;
++		if (on) {
++			if (cur0 < 0) cur0 = b;
++			gap = 0;
++		} else if (cur0 >= 0) {
++			if (b < nb && ++gap <= 1) continue;
++			const int e = b - gap;
++			if (best0 < 0 || e - cur0 > best1 - best0) {
++				best0 = cur0;
++				best1 = e;
++			}
++			cur0 = -1;
++			gap = 0;
++		}
++	}
++	if (best0 < 0) return 0;
++	const int len = best1 - best0 + 1;
++	r->blocks = len;
++	const int front = best0 == 0, back = best1 >= nb - 1;
++	if (len < cfg->min_blocks) return 0;
++	if (len > cfg->max_blocks) return 0; /* longer than a burst: video or another signal */
++	uint64_t es = 0;
++	for (int b = best0; b <= best1; b++) {
++		es += g_e[b];
++		r->clip_burst += g_clip[b];
++	}
++	r->e_burst = (uint32_t)(es / (uint64_t)len);
++	/* 3. cyclic prefix */
++	const int32_t a0 = best0 * C5D_BLK, a1 = (best1 + 1) * C5D_BLK;
++	r->rho = rho_at(w, a0, a1, C5D_LAG);
++	const int r1 = rho_at(w, a0, a1, 1290), r2 = rho_at(w, a0, a1, 1380);
++	r->rho_ref = r1 > r2 ? r1 : r2;
++	if (r->rho < cfg->rho_min || r->rho < 2 * r->rho_ref) return 0;
++	/* 4. edges to 8 samples: first/last point whose 16-sample energy exceeds half the run average */
++	const uint32_t half16 = r->e_burst / 4 / 2; /* mean per 16 samples = e_burst / 4 */
++	if (!front) {
++		int32_t k = (best0 - 1) * C5D_BLK;
++		if (k < 0) k = 0;
++		const int32_t kend = (best0 + 1) * C5D_BLK;
++		while (k < kend && e16(w, k) < half16) k += 8;
++		r->start20 = k + 8;
++	}
++	if (!back) {
++		int32_t k = (best1 + 1) * C5D_BLK;
++		if (k + 16 > (int32_t)n) k = (int32_t)n - 16;
++		const int32_t kend = (best1 - 1) * C5D_BLK;
++		while (k > kend && e16(w, k) < half16) k -= 8;
++		r->end20 = k + 8;
++	}
++	if (r->start20 >= 0) {
++		r->hint20 = r->start20 - C5D_SYM0; /* O4: symbol 0 is empty; energy starts at symbol 1 */
++		r->full = len >= cfg->dec_blocks; /* the turbo decoder tolerates losing part of the last symbol */
++	} else if (r->end20 >= 0) {
++		r->hint20 = r->end20 - C5D_BURST;
++		r->full = len >= cfg->dec_blocks; /* little more than symbol 0 (which is empty) is missing */
++	} else {
++		return 0; /* no edges (should not happen: the burst is shorter than the capture) */
++	}
++	r->found = 1;
++	return 1;
++}
++
++/* ---- Prefiltro: energia con 1 de cada 4 muestras. Si no hay nada parecido a una rafaga, no se hace el trabajo caro. ---- */
++int sens1_gate(const uint32_t *w, void *scratch, int di, int dq);
++static int gate(const uint32_t *w, void *scratch, int nb, uint32_t thr)
++{
++	int32_t si = 0, sq = 0, n = 0;
++	for (int pass = 0; pass < 2 && n < 1024; pass++) { /* si casi no hay silencio, promedio de todo */
++		si = sq = n = 0;
++		for (int b = 0; b < nb; b++) if (pass || g_e[b] <= thr) {
++			const uint32_t *p = w + b * C5D_BLK;
++			for (int k = 0; k < C5D_BLK; k += 4, n++) { si += wi(p[k]); sq += wq(p[k]); }
++		}
++	}
++	return sens1_gate(w, scratch, si / n, sq / n);
++}
++int c5d_gate; /* 1: se uso la compuerta */
++int c5d_pre_full; /* 1: se llamo a c5d_find completo */
++int c5d_find_fast(const uint32_t *w, uint32_t n, const struct c5d_config *cfg, struct c5d_result *r, void *scratch)
++{
++	const int nb = (int)(n / C5D_BLK) > MAXB ? MAXB : (int)(n / C5D_BLK);
++	int32_t si = 0, sq = 0; uint32_t emin = 0xffffffffu;
++	const int32_t di = g_dci, dq = g_dcq;
++	for (int b = 0; b < nb; b++) {
++		const uint32_t *p = w + b * C5D_BLK, *const z = p + C5D_BLK;
++		uint32_t e = 0;
++		do {
++#define ONE(k) { const uint32_t u = p[k]; const int32_t a = wi(u) - di, c = wq(u) - dq; si += a; sq += c; e += (uint32_t)(a * a + c * c); }
++			ONE(0) ONE(5) ONE(10) ONE(15)
++			p += 16;
++		} while (p != z);
++		g_e[b] = e;
++		if (e < emin) emin = e;
++	}
++	/* piso: el minimo de 255 bloques de 16 muestras queda en ~0,40 de la media, contra ~0,68 con 64 */
++	const uint32_t est = emin * 8, noise = est > g_noise ? est : g_noise; /* 4 (muestras) x 2,0 */
++	const uint32_t thr = (uint32_t)(((uint64_t)noise * (uint32_t)(cfg->thr_factor * 256.0f) * 11) >> 14); /* 0,69 x thr / 4 x ... */
++	int run = 0, gap = 0, best = 0;
++	for (int b = 0; b < nb; b++) {
++		if (g_e[b] > thr) { run += gap + 1; gap = 0; if (run > best) best = run; }
++		else if (run && ++gap > 2) run = gap = 0;
++	}
++	g_dci = di + si / (nb * 16); g_dcq = dq + sq / (nb * 16);
++	c5d_gate = g_noise && best >= cfg->min_blocks - 6;
++	if ((c5d_pre_full = !g_noise || (c5d_gate && (!scratch || gate(w, scratch, nb, thr))))) return c5d_find(w, n, cfg, r);
++	memset(r, 0, sizeof(*r)); r->start20 = r->end20 = -1; r->est = est;
++	if (est < g_noise) g_noise -= (g_noise - est) / 8; else g_noise += (est - g_noise) / 64 + 1;
++	r->noise = noise;
++	return 0;
++}
++void c5d_dc(int *i, int *q) { *i = g_dci; *q = g_dcq; }
+diff --git a/firmware/esp32c5/main/droneid_app.inc b/firmware/esp32c5/main/droneid_app.inc
+index b716dea..cf85c48 100644
+--- a/firmware/esp32c5/main/droneid_app.inc
++++ b/firmware/esp32c5/main/droneid_app.inc
+@@ -30,6 +30,7 @@
+ #include "c5_detect.h"
+ #include "droneid_dec.h"
+ #include "sens.h"
++#include "fast.h"
+ #include "esp_heap_caps.h"
+ #include "driver/gpio.h"
+ #include "driver/rmt_tx.h"
+@@ -116,7 +117,7 @@ static bool did_rx;                   /* receiver running ("rx" field of CFG) */
+ #define DID_CAP_GUARD 0x5a5aa5a5u
+ static bool did_capture(unsigned divider, int64_t at_us, int64_t *t_start) {
+ 	prepare_rx();
+-	for (unsigned j = 0; j < DID_CAP_N; j++) IQ_BUFFER[j] = DID_CAP_FILL;
++	for (unsigned j = 0; j < DID_CAP_N; j += 97) IQ_BUFFER[j] = DID_CAP_FILL; /* solo las que se revisan abajo */
+ 	for (unsigned j = 0; j < 4; j++) IQ_BUFFER[DID_CAP_N + j] = DID_CAP_GUARD ^ j;
+ 	unsigned analog_saved[2];
+ 	rx_analog_apply(analog_saved);
+@@ -526,8 +527,11 @@ static int did_pres_ch;
+ static bool did_weak(int64_t ts, const struct did_track *sel, struct c5d_result *r) {
+ 	const int64_t now = esp_timer_get_time();
+ 	if (!sel && now - did_weak_t < DID_WEAK_GAP_US) return false;
++	/* En busqueda alterna ~37 s (una vuelta de canales) mirando 1 de cada 4 capturas, mas rapido, y ~37 s mirando todas */
++	static unsigned nw;
++	if (!sel && !((now / 36800000) & 1) && (++nw & 3)) return false;
+ 	struct sens_result s;
+-	if (sens_find(IQ_BUFFER, did.mem, &s) != 1) return false;
++	if (sens_find_fast(IQ_BUFFER, did.mem, &s, 1) != 1) return false;
+ 	const int32_t hint = s.sym1 - C5D_SYM0;
+ 	if (sel) {
+ 		const int64_t dt = did_t_ns(ts, hint) - sel->t_exp;
+@@ -554,7 +558,7 @@ static void did_pres_step(void) {
+ 		struct sens_result s;
+ 		if (!did_capture(DID_RATE, 0, &ts)) continue;
+ 		n++;
+-		if (!sens_find(IQ_BUFFER, did.mem, &s)) continue;
++		if (!sens_find_fast(IQ_BUFFER, did.mem, &s, 3)) continue;
+ 		hit++;
+ 		if (s.rho[s.found - 1] > rho) {
+ 			rho = s.rho[s.found - 1];
+@@ -570,7 +574,7 @@ static void did_pres_step(void) {
+ static void did_process(int64_t ts, int ch, struct did_track *sel, bool may_decode, uint32_t *n_found,
+                         uint32_t *n_dec, uint32_t *n_ok, uint64_t *dec_us) {
+ 	struct c5d_result r;
+-	c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &r);
++	c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &r, did.mem);
+ 	const unsigned g_cap = gain_code; /* gain used for this capture */
+ 	if (did_agc(ch, &r, esp_timer_get_time()) && gain_code != did.gain[ch]) {
+ 		gain_code = did.gain[ch]; /* for the next capture; this one is already taken */
+diff --git a/firmware/esp32c5/main/droneid_receiver.c b/firmware/esp32c5/main/droneid_receiver.c
+index a25ae7a..1729709 100644
+--- a/firmware/esp32c5/main/droneid_receiver.c
++++ b/firmware/esp32c5/main/droneid_receiver.c
+@@ -45,6 +45,7 @@ static esp_err_t droneid_wifi_init(const wifi_init_config_t *config) {
+ #include <stdarg.h>
+ 
+ #include "droneid_app.inc"
++#include "bench.inc"
+ 
+ /* The prototype in burst_serial.h was renamed above; declare the real serve loop. */
+ void burst_serial_serve(void (*handle)(char *line));
+@@ -53,7 +54,7 @@ static void droneid_handle_command(char *line) {
+ 	/* DRONEID runs the receiver and returns with the line that stopped it (empty when nothing is left to do). */
+ 	while (!strncmp(line, "DRONEID", 7) && droneid_app_command(line, 128))
+ 		if (!line[0]) return;
+-	if (did_ant_command(line)) return;
++	if (did_ant_command(line) || bench_command(line)) return;
+ 	handle_command(line);
+ }
+ 
+diff --git a/firmware/esp32c5/main/fast.h b/firmware/esp32c5/main/fast.h
+new file mode 100644
+index 0000000..c124724
+--- /dev/null
++++ b/firmware/esp32c5/main/fast.h
+@@ -0,0 +1,8 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later */
++#pragma once
++#include <stdint.h>
++#include "c5_detect.h"
++#include "sens.h"
++int c5d_find_fast(const uint32_t *w, uint32_t n, const struct c5d_config *cfg, struct c5d_result *r, void *scratch);
++int sens_find_fast(const uint32_t *w, void *scratch, struct sens_result *r, int que); /* que: 1 = 15 kHz, 3 = 15 y 30 */
++extern int c5d_pre_full, sens1_full; /* 1 si la ultima llamada uso el analisis exacto */
+diff --git a/firmware/esp32c5/main/sens1.c b/firmware/esp32c5/main/sens1.c
+new file mode 100644
+index 0000000..379d235
+--- /dev/null
++++ b/firmware/esp32c5/main/sens1.c
+@@ -0,0 +1,85 @@
++/* SPDX-License-Identifier: GPL-3.0-or-later
++ * Prefiltro de 1 bit para sens_find: solo el signo de I y Q, 32 muestras por palabra, sin multiplicar ni dividir.
++ * Si el peine de prefijos no asoma, sens_find (exacto) ni se llama; si asoma, decide sens_find, como siempre. */
++#include <stdint.h>
++#include <string.h>
++#include "sens.h"
++#define N 16380
++#define NW 512
++static const struct { uint16_t lag; uint8_t win, run, per2; uint32_t per_q8; } K1[2] = {{1333, 11, 8, 89, 45667}, {667, 5, 16, 45, 22833}};
++struct s1 { uint32_t bi[NW + 1], bq[NW + 1]; int32_t p[2048 + 16], s[2048 + 16]; };
++int sens1_met[2];
++static void bits(struct s1 *m, const uint32_t *w, int di, int dq)
++{
++	const uint32_t t = ((uint32_t)-di & 1023) | (((uint32_t)-dq & 1023) << 10), k = 0x80200;
++	uint8_t *oi = (uint8_t *)m->bi, *oq = (uint8_t *)m->bq;
++	const uint32_t *const z = w + 16376;
++	for (; w != z; w += 8) {
++		uint32_t a = ((w[0] + t) & k) >> 1; a = (a | ((w[1] + t) & k)) >> 1; a = (a | ((w[2] + t) & k)) >> 1; a = (a | ((w[3] + t) & k)) >> 1;
++		a = (a | ((w[4] + t) & k)) >> 1; a = (a | ((w[5] + t) & k)) >> 1; a = (a | ((w[6] + t) & k)) >> 1; a |= (w[7] + t) & k;
++		*oi++ = (uint8_t)(a >> 2); *oq++ = (uint8_t)(a >> 12);
++	}
++	memset(oi, 0, (uint8_t *)(m->bi + NW + 1) - oi); memset(oq, 0, (uint8_t *)(m->bq + NW + 1) - oq);
++}
++/* devuelve |suma|^2 maxima del peine (suma de signos) */
++static int comb(struct s1 *m, int q)
++{
++	const int lag = K1[q].lag, win = K1[q].win, L = K1[q].run, W = lag >> 5, sh = lag & 31, nb = (16376 - lag) / 8;
++	int32_t *o = m->p;
++	const uint32_t *I = m->bi, *Q = m->bq;
++	const uint32_t m5 = 0x55555555u, m3 = 0x33333333u, mf = 0x0f0f0f0fu;
++	uint32_t i2 = I[W], q2 = Q[W];
++	for (int j = 0; j < (nb + 3) / 4; j++) {
++		const uint32_t i3 = I[W + 1 + j < NW + 1 ? W + 1 + j : NW], q3 = Q[W + 1 + j < NW + 1 ? W + 1 + j : NW];
++		const uint32_t u = i2 >> sh | i3 << (32 - sh), v = q2 >> sh | q3 << (32 - sh); i2 = i3; q2 = q3;
++		uint32_t a = I[j] ^ u, b = Q[j] ^ v, c = I[j] ^ v, d = ~(Q[j] ^ u);
++		a -= a >> 1 & m5; b -= b >> 1 & m5; c -= c >> 1 & m5; d -= d >> 1 & m5;
++		a = (a & m3) + (a >> 2 & m3) + (b & m3) + (b >> 2 & m3); c = (c & m3) + (c >> 2 & m3) + (d & m3) + (d >> 2 & m3);
++		a = (a & mf) + (a >> 4 & mf); c = (c & mf) + (c >> 4 & mf); /* por byte: 0..16, media 8 */
++		/* cada byte -> palabra: real en 0..15, imaginaria en 16..31 (sin signo; se resta la media al final) */
++		o[0] = (int32_t)((a & 255) | (c & 255) << 16); o[1] = (int32_t)((a >> 8 & 255) | (c & 0xff00) << 8);
++		o[2] = (int32_t)((a >> 16 & 255) | (c & 0xff0000)); o[3] = (int32_t)(a >> 24 | (c >> 24) << 16);
++		o += 4;
++	}
++	int32_t s = 0; const int32_t *p = m->p; int32_t *const S = m->s;
++	for (int j = 0; j < win; j++) s += p[j];
++	const int ne = nb - win;
++	for (int b = 0; b < ne; b++) { S[b] = s; s += p[b + win] - p[b]; }
++	const int32_t *c[24]; int ns = 0;
++	for (; ns < 24; ns++) { const int off = (int)((ns * K1[q].per_q8 + 128) >> 8); if (off + 2 * K1[q].per2 > ne) break; c[ns] = S + off; }
++	const int32_t mean = 8 * win * L; int32_t best = 0;
++	for (int f = 0; f < 2 * K1[q].per2; f += 2) {
++		int32_t t = 0;
++		for (int k = 0; k < L; k++) t += c[k][f];
++		for (int k = 0;; k++) {
++			const int32_t re = (t & 0xffff) - mean, im = (int32_t)((uint32_t)t >> 16) - mean, e = re * re + im * im;
++			if (e > best) best = e;
++			if (k + L >= ns) break;
++			t += c[k + L][f] - c[k][f];
++		}
++	}
++	return best;
++}
++int sens1_thr[2] = {6336, 5760}; /* 3,0 sigma */ int sens1_full;
++/* que: 1 = solo 15 kHz, 3 = las dos numerologias */
++int sens_find_fast(const uint32_t *w, void *scratch, struct sens_result *r, int que)
++{
++	int32_t di = 0, dq = 0;
++	for (int k = 0; k < 16384 - 16; k += 16) { di += (int32_t)(w[k] << 22) >> 22; dq += (int32_t)(w[k] << 12) >> 22; }
++	di = (di + 512) >> 10; dq = (dq + 512) >> 10;
++	struct s1 *m = scratch;
++	bits(m, w, di, dq); sens1_full = 0;
++	for (int q = 0; q < 2; q++) if (que >> q & 1) if ((sens1_met[q] = comb(m, q)) > sens1_thr[q]) sens1_full = 1;
++	if (sens1_full) return sens_find(w, scratch, r);
++	memset(r, 0, sizeof(*r));
++	return 0;
++}
++/* Compuerta para c5d_find: ¿la corrida de energia tiene el peine de 15 kHz? Un paquete Wi-Fi no lo tiene.
++ * di, dq: continua medida SOLO en los bloques en silencio. Con una senal fuerte el promedio de toda la captura se
++ * corre mas que el ruido, los signos quedan constantes y correlacionan solos. */
++int sens1_gate_thr = 16000;
++int sens1_gate(const uint32_t *w, void *scratch, int di, int dq)
++{
++	bits(scratch, w, di, dq);
++	return (sens1_met[0] = comb(scratch, 0)) > sens1_gate_thr;
++}

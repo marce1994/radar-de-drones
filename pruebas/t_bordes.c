@@ -22,6 +22,8 @@ static const char *frame(uint32_t id, bool old)
 	for (int i = 0; i < 91; i++) sprintf(s + 2 * i, "%02x", b[i]);
 	return strcat(s, "\r");
 }
+/* cómo llama la C5 a ese modelo viejo en su DET: los bytes 6 a 9 del cuadro, igual que en los nuevos */
+static uint32_t corto(uint32_t id) { uint32_t v = 0; for (uint32_t i = 7; i < 10; i++) v = v << 8 | ('A' + (id + i) % 20); return v; }
 static const char *rmc(double la, double lo, char st)
 {
 	static char s[120]; uint8_t c = 0; la = fabs(la); lo = fabs(lo);
@@ -62,7 +64,7 @@ int main(void)
 	rc_init(&R); line("DET {\"status\":0,\"id4\":\"5ec7DET {\"status\":0,\"id4\":\"5ec7a190\",\"snr_db\":8.0}\r", 1);
 	t("dos líneas pegadas no inventan un ID", rc_count(&R) == 0 || (rc_count(&R) == 1 && R.t[0].id == 0x5ec7a190));
 	rc_init(&R); line(empty(0, 5), 1); t("EMPTY con ID 0 no es un drone", rc_count(&R) == 0);
-	rc_init(&R); for (uint32_t k = 0; k < 20; k++) { line(frame(3, true), 640 * k + 1); line(det(0x33440000, 15), 640 * k + 2); line(empty(0x33440000, 9), 640 * k + 300); }
+	rc_init(&R); for (uint32_t k = 0; k < 20; k++) { line(frame(3, true), 640 * k + 1); line(det(corto(3), 15), 640 * k + 2); line(empty(corto(3), 9), 640 * k + 300); }
 	t("modelo viejo con DET y EMPTY: un solo drone", rc_count(&R) == 1);
 	rc_init(&R); line(det(9, 15), 1); for (uint32_t k = 1; k < 60; k++) line(empty(9, 9), 640 * k); t("EMPTY mantiene vivo al drone conocido", rc_count(&R) == 1);
 	rc_init(&R); line(frame(3, true), 1); line("DET {\"status\":4,\"id4\":\"00000000\",\"snr_db\":1.0}\r", 2); line(det(0xabc, 9), 3); t("un DET fallido no hereda el ID anterior", R.t[1].used && R.t[1].id == 0xabc);
@@ -102,7 +104,7 @@ int main(void)
 	rc_init(&R); for (uint32_t k = 0; k < 40; k++) { now = 1000 + 30000 * k; line(frame(100 + k, false), now); rc_tick(&R, now + 25000); } line(frame(999, false), now + 25001);
 	t("40 drones seguidos: siempre hay lugar para el nuevo", rc_count(&R) == 1);
 	/* tramas dañadas */
-	rc_init(&R); snprintf(cut, 100, "%s", frame(3, true)); line(cut, 1); line(det(0x33440000, 15), 2); line(frame(3, true), 640); line(det(0x33440000, 15), 641);
+	rc_init(&R); snprintf(cut, 100, "%s", frame(3, true)); line(cut, 1); line(det(corto(3), 15), 2); line(frame(3, true), 640); line(det(corto(3), 15), 641);
 	t("modelo viejo con el primer cuadro cortado: un solo drone", rc_count(&R) == 1);
 	sane = true; for (size_t n = 0; n < 182; n++) { rc_init(&R); strcpy(cut, frame(0xdeadbeef, false)); cut[n] = cut[n] == '3' ? '4' : '3'; if (cut[n] != frame(0xdeadbeef, false)[n]) line(cut, 1); sane &= rc_count(&R) == 0; }
 	t("cuadro con una cifra cambiada en cualquier lugar: se descarta", sane);
@@ -112,9 +114,15 @@ int main(void)
 	t("se pierde el DET de uno y sigue el EMPTY del otro: quedan los dos", rc_count(&R) == 2 && R.t[0].id == 7 && R.t[1].id == 8);
 	rc_init(&R); line(frame(7, false), 1); line(det(7, 9), 2); line(frame(8, false), 100); line(det(7, 9), 200);
 	t("se pierden un DET y el cuadro siguiente: quedan los dos", rc_count(&R) == 2 && R.t[0].id == 7 && R.t[1].id == 8);
+	rc_init(&R); line(det(7, 9), 1); line(frame(3, true), 100); line(det(7, 9), 200);
+	t("... y también si uno es un modelo viejo", rc_count(&R) == 2 && R.t[0].id == 7 && R.t[0].alias == 7 && R.t[1].alias == 0);
 	/* drone sin ID: la C5 le inventa uno (ffff0001...) y vuelve a empezar la cuenta cuando se reinicia */
 	rc_init(&R); la = 35.7; for (int s = 0; s < 700; s++, la += 27 / 111000.) { now = 1000 + 1000 * (uint32_t)s; rc_nmea(&R, rmc(la, 58.5, 'A')); if (s < 60 || s > 400) { line(empty(0xffff0001, 9), now); line(det(0xffff0001, 9), now); } else rc_tick(&R, now); }
 	t("dos drones sin ID con el mismo número inventado: no dice que te sigue", rc_count(&R) == 1 && !follow());
+	for (int corte = 0; corte < 2; corte++) { /* la C5 se reinicia a los 290 s y en 5 s ya ve otro: contesta CFG antes que nada, porque la pantalla se lo pide */
+		rc_init(&R); la = 35.7; for (int s = 0; s < 400; s++, la += 27 / 111000.) { now = 1000 + 1000 * (uint32_t)s; rc_nmea(&R, rmc(la, 58.5, 'A')); if (corte && s == 294) line("CFG {\"fw\":\"x\",\"rx\":1}\r", now); if (s < 290 || s >= 295) { line(empty(0xffff0001, 9), now); line(det(0xffff0001, 9), now); } else rc_tick(&R, now); }
+		t(corte ? "... ni aunque la C5 se reinicie y vuelva en 5 s" : "uno solo sin ID, seguido casi 7 min: te sigue", rc_count(&R) == 1 && follow() == !corte);
+	}
 	/* la radio se muere */
 	rc_init(&R); rc_tick(&R, 60000); t("la radio nunca habló: no suena", !R.beeps);
 	line("STAT {\"t_s\":1}\r", 1000); rc_tick(&R, 20000); t("20 s callada: todavía no", !R.beeps);

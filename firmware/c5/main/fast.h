@@ -11,4 +11,8 @@ int sens_comb15(const uint32_t *w, void *scratch, int di, int dq);
 extern int sens_exact, c5d_exact;    /* 1 if the last call needed the exact detector (for the bench) */
 #ifdef C5_DETECT_H_
 int c5d_find_fast(const uint32_t *w, uint32_t n, const struct c5d_config *cfg, struct c5d_result *r, void *scratch);
+/* What the burst detectors learn from one capture to the next (shared by both). Swapping it lets each one keep its own, to
+ * compare them on the same capture */
+struct c5d_state { int32_t dci, dcq; uint32_t noise; };
+void c5d_swap(struct c5d_state *s);
 #endif

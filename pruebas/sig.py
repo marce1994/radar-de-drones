@@ -64,8 +64,10 @@ class D(C.Structure): _fields_=[('status',C.c_int),('block',C.c_uint8*176),('it'
 class SR(C.Structure): _fields_=[('found',C.c_int32),('rho',C.c_int32*2),('ref',C.c_int32*2),('nb',C.c_int32),('sym1',C.c_int32)]
 L.ddec_init(); cfg=Cfg(); L.c5d_default_config(C.byref(cfg)); _m=C.create_string_buffer(57*1024+64); MEM=C.c_void_p((C.addressof(_m)+15)//16*16)
 def P(w): return w.ctypes.data_as(C.POINTER(C.c_uint32))
-# find: el detector de ráfagas original. find_c5: el que corre en la placa
-def find(w): r=R(); L.c5d_find(P(w),16380,C.byref(cfg),C.byref(r)); return r
+# find: el detector de ráfagas original. find_c5: el que corre en la placa. Cada uno con el ruido y la continua que aprendió él solo
+_otro=(C.c_int32*3)()
+def find(w): r=R(); L.c5d_swap(_otro); L.c5d_find(P(w),16380,C.byref(cfg),C.byref(r)); L.c5d_swap(_otro); return r
+def olvidar(): L.c5d_set_noise(0); L.c5d_swap(_otro); L.c5d_set_noise(0)
 def find_c5(w): r=R(); L.c5d_find_fast(P(w),16380,C.byref(cfg),C.byref(r),MEM); return r
 def dec(w,hint20): d=D(); L.ddec_copy20(P(w),16380,int(hint20*4/5),MEM); L.ddec_decode(MEM,C.byref(d)); return d
 _sc=(C.c_int32*12000)()

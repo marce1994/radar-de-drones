@@ -45,6 +45,8 @@ def main():
                 pedido = time.time()
             resto += puerto.read(4096)
             *lineas, resto = resto.split(b"\n")
+            if not viva and any(b.startswith(b"CFG {") and b'"rx":0' in b for b in lineas):  # quedó en modo comandos: que vuelva a escuchar
+                puerto.write(b"DRONEID\n")
         except (serial.SerialException, OSError) as e:
             if "ermission" in str(e):
                 sys.exit("Sin permiso para usar el puerto:  sudo usermod -aG dialout $USER   y reiniciá la sesión.")
@@ -55,8 +57,6 @@ def main():
         for b in lineas:
             linea = b.decode("ascii", "replace").strip()
             texto = traducir(linea)
-            if linea.startswith("CFG {") and dato(linea, "rx") == "0":  # quedó en modo comandos: que vuelva a escuchar
-                puerto.write(b"DRONEID\n")
             if texto or HEX.fullmatch(linea):
                 viva = True
             if texto:

@@ -38,13 +38,13 @@ static void bench_times(unsigned n) {
 static void bench_air(unsigned n) {
 	for (int ch = 0; ch < DID_NCH; ch++) {
 		unsigned e = 0, f = 0, full = 0, lost = 0, lostfull = 0, extra = 0, calls = 0, we = 0, wf = 0, wl = 0, wc = 0, got = 0;
-		struct c5d_result a, b; struct sens_result s; int64_t ts; did_tune(ch);
+		struct c5d_result a, b; struct sens_result s; int64_t ts; did_tune(ch); struct c5d_state own = {0};
 		for (unsigned k = 0; k < n; k++) {
 			if (!did_capture(DID_RATE, 0, &ts)) continue;
-			if (got++ < 8) { c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &a); continue; } /* aprende el ruido del canal */
-			/* primero el rapido: el exacto le pasaria el ruido y la continua de esta misma captura */
+			/* cada uno con el ruido y la continua que aprendio el mismo; las primeras 8 son solo para aprender */
 			const int y = c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &b, did.mem); calls += c5d_exact;
-			const int x = c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &a);
+			c5d_swap(&own); const int x = c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &a); c5d_swap(&own);
+			if (got++ < 8) { calls = 0; continue; }
 			e += x > 0; f += y > 0; full += x > 0 && a.full; lost += x > 0 && !y; lostfull += x > 0 && a.full && !y; extra += y > 0 && !x;
 			const int p = sens_find(IQ_BUFFER, did.mem, &s), q = sens_find_fast(IQ_BUFFER, did.mem, &s, SENS_15 | SENS_30); we += p > 0; wf += q > 0; wl += p > 0 && !q; wc += sens_exact;
 			if (!(k & 15)) vTaskDelay(1);

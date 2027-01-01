@@ -37,7 +37,9 @@ K.a_init(); [K.a_nmea(rmc(35.7,58.5)) or 1 for _ in range(1)]; [L_(frame(5),1000
 K.a_init(); [L_('PRES {"n":4,"hit":1,"rho":300}',1000+k*3500) for k in range(6)]; T_('golpes separados no avisan',not K.a_pres())
 K.a_init(); K.a_btn(0); L_(frame(5),1000); T_('silenciado no pita',K.a_beep()==0 and K.a_muted()); K.a_tick(600001); T_('el silencio vence solo',not K.a_muted())
 # real frame of an older model (Mini 2) decoded above: any 0x58 0x10 without INFP gets a stable id
-b=bytearray(block(1)); b[2:6]=b'\1\2\3\4'; l=crc(bytes(b[:-2])).hex(); K.a_init(); L_(l,1); L_(det(0x1234,15),2); L_(l,700); L_(det(0x9999,15),701); T_('modelo viejo: un solo drone',K.a_n()==1)
+b=bytearray(block(1)); b[2:6]=b'\1\2\3\4'; K.a_init()
+for k in 0,9: b[6]=k; L_(crc(bytes(b[:-2])).hex(),1+700*k); L_(det(k<<24|1,15),2+700*k) # el byte 6 no es del número de serie: cambia
+T_('modelo viejo: un solo drone',K.a_n()==1)
 # fuzz
 for _ in range(20000): K.a_line(bytes(rng.integers(1,256,int(rng.integers(0,300)),dtype=np.uint8)),5); K.a_nmea(bytes(rng.integers(1,256,60,dtype=np.uint8)))
 T_('20.000 lineas basura sin romperse',True); print(ok,'pruebas ok')

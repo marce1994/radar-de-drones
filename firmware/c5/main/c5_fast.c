@@ -22,6 +22,11 @@ static int comb(const uint32_t *w, void *scratch, int nb, uint32_t thr)
 	return sens_comb15(w, scratch, si / n, sq / n);
 }
 
+void c5d_swap(struct c5d_state *s)
+{
+	const struct c5d_state t = {g_dci, g_dcq, g_noise};
+	g_dci = s->dci; g_dcq = s->dcq; g_noise = s->noise; *s = t;
+}
 int c5d_exact;
 int c5d_find_fast(const uint32_t *w, uint32_t n, const struct c5d_config *cfg, struct c5d_result *r, void *scratch)
 {

@@ -41,7 +41,7 @@ index c018d5a..8986feb 100644
  #define DID_PRETUNE_US 45000LL      /* tune this long before the slot (tuning takes up to ~28 ms at 5.8 GHz) */
  #define DID_CONFLICT_NS 70000000LL  /* two slots closer than this: only one can be served */
 -#define DID_GUARD_US 120000LL       /* no decoding in search if the next predicted slot is closer than this */
-+#define DID_GUARD_US 170000LL       /* no decoding in search if the next predicted slot is closer than this (it takes up to ~160 ms) */
++#define DID_GUARD_US 205000LL       /* no decoding in search if the next predicted slot is closer than this: up to ~160 ms, and then tune */
  #define DID_TIMEOUT_NS (4LL * DID_NSLOT * DID_SLOT_NS) /* 4 hop cycles without a packet: track lost */
  #define DID_PROV_MISSES 3           /* provisional track: consecutive empty predicted captures tolerated */
  #define DID_SAME_NS 400000LL        /* a detection within this of a track's grid belongs to that track */

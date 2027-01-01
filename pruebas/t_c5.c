@@ -45,10 +45,10 @@ static void ofdm(double scs, double snr_db, double rms, double t0) /* t0: dónde
 }
 #ifdef CON_RAFAGAS
 static struct c5d_config cfg;
-static int exacto, rapido, perdidas;
+static int exacto, rapido, perdidas; static struct c5d_state otro; /* lo que aprendió el exacto */
 static void las_dos(void)
 {
-	struct c5d_result a, b; marca(); const int f = c5d_find_fast(w, N, &cfg, &b, mem); mira(); const int e = c5d_find(w, N, &cfg, &a);
+	struct c5d_result a, b; marca(); const int f = c5d_find_fast(w, N, &cfg, &b, mem); mira(); c5d_swap(&otro); const int e = c5d_find(w, N, &cfg, &a); c5d_swap(&otro);
 	exacto += e != 0; rapido += f != 0; perdidas += e && !f;
 }
 /* una ráfaga del largo de DroneID (el primer símbolo va en silencio: quedan 8) con ruido alrededor */
@@ -65,7 +65,7 @@ int main(void)
 	las_dos();
 	for (int k = 0; k < N; k++) put(k, 511, -512);
 	las_dos(); t("señales extremas: ni desbordes ni accesos fuera de lugar", 1);
-	c5d_set_noise(0); exacto = rapido = perdidas = 0; int completos = 0;
+	c5d_set_noise(0); otro.noise = 0; exacto = rapido = perdidas = 0; int completos = 0;
 	for (int m = 0; m < 300; m++) { ruido(30); las_dos(); completos += c5d_exact; }
 	printf("      ruido: %d falsas en 300, %d con el exacto; %d análisis completos\n", rapido, exacto, completos); t("sólo ruido: no avisa y casi nunca hace el análisis completo", rapido <= exacto && completos < 15);
 	for (int j = 0; j < 3; j++) {

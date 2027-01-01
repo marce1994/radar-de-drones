@@ -109,6 +109,8 @@ static void parada(void)
 	if (pedidos > visto_pedidos) { visto_pedidos = pedidos; dice(1, arranques ? "CFG {\"fw\":\"x\",\"rx\":1}\r\n" : "CFG {\"fw\":\"x\",\"rx\":0}\r\n"); }
 	if (arranques && us >= prox) { prox = us + 10000000; dice(1, "STAT {\"t_s\":1}\r\n"); }
 }
+/* anda bien, pero llega un CFG repetido con una cifra cambiada: DRONEID la haría empezar de cero */
+static void rota(void) { quieta(); if (us > 20000000 && !prox2) { prox2 = 1; dice(1, "CFG {\"fw\":\"x\",\"rx\":0}\r\n"); } }
 static void rebotes(void)
 {
 	static const int64_t p[] = {5000, 5003, 5006, 5900, 5903, 5908, 5915, 8000, 8004, 8009, 8300, 8305, 8311}; /* ms de cada cambio: dos pulsaciones con rebote */
@@ -140,6 +142,7 @@ int main(void)
 	correr(muere, 120);
 	t("se muere la C5: «Sin radio», 1 pitido del drone y 2 de aviso, una sola vez", sin_radio && pitidos == 3 && !level[P_BUZ]);
 	correr(parada, 60); t("C5 parada: la vuelve a arrancar, una sola vez", arranques == 1 && rc_radio_ok(&R, (uint32_t)(us / 1000)));
+	correr(rota, 40); t("un CFG dañado no reinicia una C5 que anda bien", !arranques);
 	correr(rebotes, 12);
 	t("botón con rebotes: silencia y vuelve", perdidos != 100 && !R.muted);
 	correr(largo, 75);

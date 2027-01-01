@@ -16,6 +16,7 @@
 #define RC_FOLLOW_MS 300000     /* "is following": same id for 5 min ... */
 #define RC_FOLLOW_M 3000        /* ... and 3 km. First guess, to be tuned on the road */
 #define RC_MUTE_MS 600000
+#define RC_QUIET_MS 12000       /* the C5 sends STAT every 10 s: quiet for longer than this, ask it what is going on */
 /* id 0: free place. used: on the screen now; if not, only remembered */
 struct rc_track { bool used; uint32_t id, alias, first_ms, last_ms; float snr; double lat0, lon0; bool follow, gps; };
 struct rc {
@@ -25,8 +26,8 @@ struct rc {
 	double lat, lon; bool gps;
 	uint32_t mute_until; bool muted;
 	int beeps;                    /* pending beeps, consumed by the caller */
-	uint32_t pending_id;          /* id of the frame that came just before its DET line */
-	bool pending_exact;           /* ... and the DET line has to carry that same id */
+	uint32_t pending_id;          /* id of the frame that came just before its DET line, or 0 */
+	uint32_t pending_det;         /* ... and how that DET line has to call it */
 	int demo;                     /* next step of the demo; 0: not running */
 };
 struct rc_buf { char s[1024]; size_t n; bool skip; };  /* a line being received */

@@ -42,15 +42,18 @@ def main():
     todo, malas = [], []
     try:
         with serial.Serial(sys.argv[1], 115200, timeout=0.2) as puerto, open(nombre, "w", encoding="utf-8") as log:
-            for cmd, tope in PRUEBAS:
-                print("--- BENCH", cmd)
-                log.write("--- BENCH %s\n" % cmd)
-                lineas, bien = correr(puerto, log, cmd, tope)
-                todo += lineas
-                if not bien:
-                    malas.append(cmd)
-                time.sleep(0.5)
-            puerto.write(b"DRONEID\n")  # las pruebas la sacan del modo escucha: que vuelva
+            try:
+                for cmd, tope in PRUEBAS:
+                    print("--- BENCH", cmd)
+                    log.write("--- BENCH %s\n" % cmd)
+                    lineas, bien = correr(puerto, log, cmd, tope)
+                    todo += lineas
+                    if not bien:
+                        malas.append(cmd)
+                    time.sleep(0.5)
+            finally:
+                puerto.write(b"DRONEID\n")  # las pruebas la sacan del modo escucha: que vuelva, también si se corta con Ctrl+C
+                puerto.flush()
     except (serial.SerialException, OSError) as e:
         if "ermission" in str(e):
             sys.exit("Sin permiso para usar el puerto:  sudo usermod -aG dialout $USER   y reiniciá la sesión.")

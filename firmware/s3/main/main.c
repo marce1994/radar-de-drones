@@ -98,11 +98,13 @@ static void feed(uart_port_t u, struct rc_buf *l, void (*f)(const char *, uint32
 	while ((k = uart_read_bytes(u, in, sizeof(in), 0)) > 0)
 		for (int i = 0; i < k; i++) if (rc_feed(l, (char)in[i])) f(l->s, now);
 }
+static bool quiet(uint32_t now) { return !R.radio_seen || now - R.radio_ms > RC_QUIET_MS; }
 static void on_c5(const char *s, uint32_t now)
 {
 	rc_line(&R, s, now);
-	/* a command garbled on the wire takes the C5 out of the receiver: it still answers CFG, but it is not listening */
-	if (!strncmp(s, "CFG {", 5) && strstr(s, "\"rx\":0")) uart_write_bytes(UART_NUM_1, C5_LISTEN, strlen(C5_LISTEN));
+	/* a command garbled on the wire takes the C5 out of the receiver: it still answers CFG, but it is not listening. If it
+	 * was talking a moment ago it is fine: the answer is a repeated or damaged one, and starting again would lose its tracks */
+	if (quiet(now) && !strncmp(s, "CFG {", 5) && strstr(s, "\"rx\":0")) uart_write_bytes(UART_NUM_1, C5_LISTEN, strlen(C5_LISTEN));
 }
 static void on_gps(const char *s, uint32_t now) { (void)now; rc_nmea(&R, s); }
 static void drop(const char *s, uint32_t now) { (void)s; (void)now; }
@@ -133,7 +135,7 @@ void app_main(void)
 		feed(UART_NUM_2, &lgps, demo ? drop : on_gps, now);
 		if (demo) demo = rc_demo(&R, start, now);
 		/* the C5 starts talking on USB: ask for this UART at boot and whenever it goes quiet (it sends STAT every 10 s) */
-		if (!demo && (!R.radio_seen || now - R.radio_ms > 12000) && now - ask > 2000) { uart_write_bytes(UART_NUM_1, C5_START, strlen(C5_START)); ask = now; }
+		if (!demo && quiet(now) && now - ask > 2000) { uart_write_bytes(UART_NUM_1, C5_START, strlen(C5_START)); ask = now; }
 		if (rc_press(&key, !gpio_get_level(P_BTN), now)) rc_button(&R, now);
 		rc_tick(&R, now);
 		if (R.beeps) { left = 2 * R.beeps; R.beeps = 0; beep = now; }

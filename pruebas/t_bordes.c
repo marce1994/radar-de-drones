@@ -119,9 +119,9 @@ int main(void)
 	/* drone sin ID: la C5 le inventa uno (ffff0001...) y vuelve a empezar la cuenta cuando se reinicia */
 	rc_init(&R); la = 35.7; for (int s = 0; s < 700; s++, la += 27 / 111000.) { now = 1000 + 1000 * (uint32_t)s; rc_nmea(&R, rmc(la, 58.5, 'A')); if (s < 60 || s > 400) { line(empty(0xffff0001, 9), now); line(det(0xffff0001, 9), now); } else rc_tick(&R, now); }
 	t("dos drones sin ID con el mismo número inventado: no dice que te sigue", rc_count(&R) == 1 && !follow());
-	for (int corte = 0; corte < 2; corte++) { /* la C5 se reinicia a los 290 s y en 5 s ya ve otro: contesta CFG antes que nada, porque la pantalla se lo pide */
-		rc_init(&R); la = 35.7; for (int s = 0; s < 400; s++, la += 27 / 111000.) { now = 1000 + 1000 * (uint32_t)s; rc_nmea(&R, rmc(la, 58.5, 'A')); if (corte && s == 294) line("CFG {\"fw\":\"x\",\"rx\":1}\r", now); if (s < 290 || s >= 295) { line(empty(0xffff0001, 9), now); line(det(0xffff0001, 9), now); } else rc_tick(&R, now); }
-		t(corte ? "... ni aunque la C5 se reinicie y vuelva en 5 s" : "uno solo sin ID, seguido casi 7 min: te sigue", rc_count(&R) == 1 && follow() == !corte);
+	for (int corte = 0; corte < 2; corte++) { /* la C5 se reinicia a los 290 s: calla hasta que la pantalla le manda CFG, a los 12 s, y enseguida ve otro */
+		rc_init(&R); la = 35.7; for (int s = 0; s < 400; s++, la += 27 / 111000.) { now = 1000 + 1000 * (uint32_t)s; rc_nmea(&R, rmc(la, 58.5, 'A')); if (!corte && s % 50 == 0) line("CFG {\"fw\":\"x\",\"rx\":1}\r", now); if (!corte || s < 290 || s >= 303) { line(empty(0xffff0001, 9), now); line(det(0xffff0001, 9), now); } else rc_tick(&R, now); }
+		t(corte ? "... ni aunque la C5 se reinicie y vuelva enseguida" : "uno solo sin ID, seguido casi 7 min: te sigue", rc_count(&R) == 1 && follow() == !corte);
 	}
 	/* la radio se muere */
 	rc_init(&R); rc_tick(&R, 60000); t("la radio nunca habló: no suena", !R.beeps);

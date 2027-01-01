@@ -235,7 +235,8 @@ Para volver a cargarla después de cambiar algo: `idf.py flash`, en esa carpeta.
 | No conecta al cargar | Desenchufá, mantené **BOOT** (el botoncito de la placa), enchufá, soltá BOOT y repetí la carga |
 | Hay más de un puerto | Agregá `-p /dev/ttyACM1` (el que corresponda) justo después de `idf.py` |
 | La C5 no dice nada por USB | ¿Está unida a la S3? Entonces le contesta a la S3. Probala desconectada |
-| «SEÑAL DJI» sin ningún drone | Puede ser un router. Alejate y compará |
+| «SEÑAL DJI» sin ningún drone | Puede ser otra señal parecida: celular, un router o un drone de otra marca. Alejate y compará |
+| «SEÑAL DJI» con tu drone, pero nunca un ID | Acercate. Si está apoyado, probá en vuelo: puede que recién ahí lo mande |
 | La pantalla dice «Sin radio» | Normal con la S3 sola, y hasta 20 segundos al enchufar. Con las dos, revisá los cables cruzados D6 y D7, y que la C5 tenga su programa |
 | Sonó 2 veces y dice «Sin radio» | La C5 dejó de hablar: mientras tanto no escucha nada. Se reinicia sola; si no vuelve en medio minuto, desenchufá y revisá esos cables |
 | Pantalla negra | DC y CS cambiados, falta 3,3 V o, si tu pantalla tiene BL, ese cable |
@@ -284,6 +285,7 @@ El ruido se cancela y la copia se acumula, así que encuentra señales **más d�
 | Separación de portadoras | 15 kHz (retardo de 1.333 muestras) y 30 kHz (667) |
 | Umbral de ρ | 0,190 a 15 kHz · 0,215 a 30 kHz, y 2,5 veces el resto de las fases |
 | Descarte de Bluetooth y tonos | Correlación a 0,2 µs mayor que 0,35 |
+| Descarte de Wi-Fi | Repite la cuenta 13 y 37 muestras antes y después: si ahí el puntaje pasa del 80 % del original, no es un DJI |
 | Costo en la C5 | Un filtro rápido de ~1 ms mira cada captura. El detector exacto, de ~7 ms, corre solo si el filtro ve algo: 1 de cada 10 capturas con ruido y 1 de cada 5 con Wi-Fi real. Los tiempos son estimados: falta medirlos en la placa |
 | Velocidad de búsqueda | 518 capturas por segundo con ruido solo, contra 86 con el detector original (simulado). Cerca de un router va a ser menos |
 | Primer ID, señal fuerte | ~5 s de mediana, contra 65 s con el detector original (simulado, 24 corridas con mucha dispersión) |
@@ -291,7 +293,7 @@ El ruido se cancela y la copia se acumula, así que encuentra señales **más d�
 | Recorrido | 8 canales, 4 capturas en cada uno, ~1,5 s la vuelta |
 | Para sonar | 3 avisos en 6 segundos. Si leyó el ID, al primero |
 
-El **DroneID** es un identificador que el drone manda cada 640 ms. En los modelos con O4 va cifrado y solo se lee un número de 4 bytes, que debería alcanzar para distinguir un drone de otro. En O4 no lo probamos: las grabaciones con ID son de modelos anteriores.
+El **DroneID** es un identificador que el drone manda cada 640 ms. En los modelos con O4 va cifrado y solo se lee un número de 4 bytes, que debería alcanzar para distinguir un drone de otro. Cambia cada vez que se enciende el drone, así que no sirve para reconocerlo otro día. En O4 no lo probamos: las grabaciones con ID son de modelos anteriores.
 
 </details>
 
@@ -309,10 +311,10 @@ En simulación, depende mucho de la potencia del drone y de dónde esté la ante
 |---|---|
 | ID de Mini 2 y Mavic Air 2, señal fuerte | 13 de 13 leídos |
 | Video de Air 3S / Air 2S / Mini 5 Pro, señal fuerte | 46 % / 40 % / 26 % de las capturas, promedio de 4 canales |
-| Falsas detecciones con Wi-Fi real | 25 en 38.688 capturas (26 sin el segundo parche), antes del filtro de 3 avisos. La mitad, por un solo router |
+| Falsas detecciones con Wi-Fi real | 15 en 38.688 capturas, antes del filtro de 3 avisos. 12 salen de una sola grabación, donde además del Wi-Fi parece haber una señal de tipo celular (LTE) |
 | Matrice y otros DJI profesionales | **Sin probar:** no encontramos grabaciones públicas |
 
-Cerca de un router puede dar falsas alarmas. En el peor caso simulado sonó unas **27 veces por hora**. Si te pasa, subí `RC_PRES_ON` a 4 en `firmware/s3/main/radar_core.h` y [volvé a cargar la S3](#cargar-los-programas): en esa simulación bajó a unas 5, y avisa unos 50 m más tarde.
+Otra señal parecida puede dar falsas alarmas. En el peor caso simulado, estacionado al lado de la de esa grabación, sonó unas **21 veces por hora**; con las otras 31 grabaciones, a lo sumo una por día. Si te pasa, subí `RC_PRES_ON` a 4 en `firmware/s3/main/radar_core.h` y [volvé a cargar la S3](#cargar-los-programas): en esa simulación bajó a unas 4, y avisa unos 50 m más tarde.
 
 Pruebas rápidas, sin descargas y sin placas: `bash pruebas/rapidas.sh` (Linux con `gcc` y `python3`). Todas: `bash pruebas/correr.sh <carpeta>` (baja 1,6 GB).
 

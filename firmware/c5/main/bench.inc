@@ -18,11 +18,11 @@ static void bench_out(const char *k, const struct bench_s *s) {
 
 static void bench_times(unsigned n) {
 	struct bench_s cap = {0}, fill = {0}, sparse = {0}, ex = {0}, fa = {0}, wx = {0}, w1 = {0}, w3 = {0}, cp = {0}, de = {0};
-	struct c5d_result r; struct sens_result s; struct ddec_result d; int64_t ts; unsigned bad = 0;
+	struct c5d_result r; struct sens_result s; struct ddec_result d; int64_t ts; unsigned bad = 0; struct c5d_state own = {0};
 	did_tune(0);
 	for (unsigned k = 0; k < n; k++) {
 		bool ok; BT(cap, ok = did_capture(DID_RATE, 0, &ts)); if (!ok) { bad++; continue; }
-		BT(ex, c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &r)); BT(fa, c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &r, did.mem));
+		c5d_swap(&own); BT(ex, c5d_find(IQ_BUFFER, DID_CAP_N, &did.cfg, &r)); c5d_swap(&own); BT(fa, c5d_find_fast(IQ_BUFFER, DID_CAP_N, &did.cfg, &r, did.mem));
 		BT(wx, sens_find(IQ_BUFFER, did.mem, &s)); BT(w1, sens_find_fast(IQ_BUFFER, did.mem, &s, SENS_15)); BT(w3, sens_find_fast(IQ_BUFFER, did.mem, &s, SENS_15 | SENS_30));
 		if (k < 4) { BT(cp, ddec_copy20(IQ_BUFFER, DID_CAP_N, 0, did.mem)); BT(de, ddec_decode(did.mem, &d)); }
 		BT(fill, for (unsigned j = 0; j < DID_CAP_N; j++) ((volatile uint32_t *)IQ_BUFFER)[j] = DID_CAP_FILL);

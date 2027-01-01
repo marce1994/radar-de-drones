@@ -109,11 +109,6 @@ void rc_line(struct rc *r, const char *l, uint32_t now)
 				if (!rc_count(r)) beep(r, 1);
 			}
 		}
-	} else if (!strncmp(l, "CFG {", 5)) {
-		/* the answer to a question we only ask when the C5 was quiet: it may have restarted, and the
-		 * numbers it makes up for drones without id (ffffNNNN) start again: the next ffff0001 is another drone */
-		for (int i = 0; i < RC_MEM; i++) if (r->t[i].id >> 16 == 0xffff) memset(&r->t[i], 0, sizeof(r->t[i]));
-		return;
 	} else if (strncmp(l, "STAT {", 6) && strncmp(l, "HOP {", 5) && strncmp(l, "DRONEID {", 9)) return; /* noise on the wire */
 	r->radio_ms = now; r->radio_seen = true; r->radio_lost = false;
 }
@@ -138,14 +133,16 @@ void rc_tick(struct rc *r, uint32_t now)
 	for (int i = 0; i < RC_MEM; i++) if (r->t[i].id) {
 		const uint32_t away = since(r->t[i].last_ms, now);
 		if (away > RC_LOST_MS) r->t[i].used = false;
-		/* ffffNNNN is never the same drone again: the C5 gives a new number to each track, or starts counting after a restart */
-		if (away > (r->t[i].id >> 16 == 0xffff ? RC_LOST_MS : RC_FORGET_MS)) r->t[i].id = 0;
+		/* ffffNNNN is never the same drone again: the C5 makes up a number for each track, and starts over if it restarts (it
+		 * stays quiet then, until it gets CFG) */
+		if (r->t[i].id >> 16 == 0xffff ? !r->t[i].used || rc_quiet(r, now) : away > RC_FORGET_MS) memset(&r->t[i], 0, sizeof(r->t[i]));
 	}
 	if (r->radio_seen && !r->radio_lost && !rc_radio_ok(r, now)) { r->radio_lost = true; beep(r, 2); } /* a silent radar is not a clear sky */
 	if (r->pres_ms[0] && since(r->pres_ms[0], now) > RC_PRES_OFF_MS) { r->pres = false; memset(r->pres_ms, 0, sizeof(r->pres_ms)); }
 	if (r->muted && (int32_t)(now - r->mute_until) >= 0) r->muted = false;
 }
 int rc_count(const struct rc *r) { int n = 0; for (int i = 0; i < RC_MEM; i++) n += r->t[i].used; return n; }
+bool rc_quiet(const struct rc *r, uint32_t now) { return !r->radio_seen || since(r->radio_ms, now) > RC_QUIET_MS; }
 bool rc_radio_ok(const struct rc *r, uint32_t now) { return r->radio_seen && !r->radio_lost && since(r->radio_ms, now) < RC_RADIO_MS; }
 bool rc_feed(struct rc_buf *b, char c)
 {

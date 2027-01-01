@@ -9,7 +9,7 @@ cp "$R"/pruebas/*.py "$R"/pruebas/*.c "$R"/pruebas/build.sh .; rm -rf s3; cp -r 
 bash "$R/firmware/c5/preparar.sh" ext/a_droneid
 [ -d ext/r_dji-drone-ocusync-research ] || git clone -q --depth 1 https://github.com/huangjiansheng321-cloud/dji-drone-ocusync-research ext/r_dji-drone-ocusync-research
 [ -d ext/c_rub ] || GIT_LFS_SKIP_SMUDGE=1 git clone -q --depth 1 https://github.com/RUB-SysSec/DroneSecurity ext/c_rub
-for c in CH1 CH6 CH11; do curl -sSL -C - -o wifi/${c}_Normal_P2.zip https://zenodo.org/api/records/10456777/files/${c}_Normal_P2.zip/content || true; done
+for c in CH1 CH6 CH11; do curl -fsSL -C - -o wifi/${c}_Normal_P2.zip https://zenodo.org/api/records/10456777/files/${c}_Normal_P2.zip/content || true; done
 (cd wifi; md5sum -c <<'M'
 ad6cde9d0a9893ce3a9cd491b323a8bf  CH1_Normal_P2.zip
 cd5bb912aa4a446f20ed1d3e647e87da  CH6_Normal_P2.zip

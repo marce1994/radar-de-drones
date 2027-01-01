@@ -67,6 +67,20 @@ static void one(struct scratch *m_, const uint32_t *w, int di, int dq, const str
 	*rho = (int)(1000.0f * sqrtf((float)best * 2) / (2048 * L)); *ref = (int)(1000.0f * sqrtf((float)(o / n) * 2) / (2048 * L));
 	*pos = (bf + (int)((bs * u->per_q8) >> 8)) * BLK;
 }
+/* The same comb a few samples off. A cyclic prefix only matches at its exact lag; what also matches beside it is something else
+ * (Wi-Fi, a narrow signal, luck). Idea from rotorscope and esp32-drone-detector. Only runs on what would be a detection. */
+static int beside(struct scratch *m, const uint32_t *w, int di, int dq, const struct num *u)
+{
+	static const int8_t off[4] = {-37, -13, 13, 37};
+	int top = 0;
+	for (int i = 0; i < 4; i++) {
+		struct num v = *u; int rho, ref; int32_t pos;
+		v.lag = (uint16_t)(u->lag + off[i]);
+		one(m, w, di, dq, &v, &rho, &ref, &pos);
+		if (rho > top) top = rho;
+	}
+	return top;
+}
 int sens_find(const uint32_t *w, void *scratch, struct sens_result *r)
 {
 	memset(r, 0, sizeof(*r));
@@ -86,6 +100,8 @@ int sens_find(const uint32_t *w, void *scratch, struct sens_result *r)
 		int32_t pos;
 		one(scratch, w, di, dq, &k_num[i], &r->rho[i], &r->ref[i], &pos);
 		if (r->rho[i] >= k_num[i].rho && 10 * r->rho[i] > SENS_RATIO10 * r->ref[i]) {
+			r->side[i] = beside(scratch, w, di, dq, &k_num[i]);
+			if (10 * r->side[i] > SENS_SIDE10 * r->rho[i]) continue;
 			if (!r->found || r->rho[i] > r->rho[r->found - 1]) { r->found = i + 1; r->sym1 = pos; }
 		}
 	}

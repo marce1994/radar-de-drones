@@ -61,7 +61,7 @@ L=C.CDLL('./libc5.so')
 class Cfg(C.Structure): _fields_=[('thr',C.c_float)]+[(k,C.c_int) for k in('minb','maxb','rho','dec')]
 class R(C.Structure): _fields_=[(k,C.c_int32) for k in('found','full','start20','end20','hint20','blocks','rho','rho_ref')]+[(k,C.c_uint32) for k in('noise','e_burst','est','clip','clip_burst')]
 class D(C.Structure): _fields_=[('status',C.c_int),('block',C.c_uint8*176),('it',C.c_int),('n_burst',C.c_int32),('shift',C.c_int),('cfo',C.c_float),('snr',C.c_float),('zc',C.c_float),('conc',C.c_float),('ber',C.c_float),('gold',C.c_int),('qs',C.c_int),('cyc',C.c_uint32*8)]
-class SR(C.Structure): _fields_=[('found',C.c_int32),('rho',C.c_int32*2),('ref',C.c_int32*2),('nb',C.c_int32),('sym1',C.c_int32)]
+class SR(C.Structure): _fields_=[('found',C.c_int32),('rho',C.c_int32*2),('ref',C.c_int32*2),('side',C.c_int32*2),('nb',C.c_int32),('sym1',C.c_int32)]
 L.ddec_init(); cfg=Cfg(); L.c5d_default_config(C.byref(cfg)); _m=C.create_string_buffer(57*1024+64); MEM=C.c_void_p((C.addressof(_m)+15)//16*16)
 def P(w): return w.ctypes.data_as(C.POINTER(C.c_uint32))
 # find: el detector de ráfagas original. find_c5: el que corre en la placa. Cada uno con el ruido y la continua que aprendió él solo

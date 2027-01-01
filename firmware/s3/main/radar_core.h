@@ -38,6 +38,7 @@ bool rc_nmea(struct rc *r, const char *line);                /* one line from th
 void rc_button(struct rc *r, uint32_t now);
 void rc_tick(struct rc *r, uint32_t now);
 int rc_count(const struct rc *r);
+bool rc_quiet(const struct rc *r, uint32_t now);              /* time to send CFG to the C5 */
 bool rc_radio_ok(const struct rc *r, uint32_t now);
 bool rc_feed(struct rc_buf *b, char c);                      /* true: b->s has a whole line */
 bool rc_press(struct rc_key *k, bool low, uint32_t now);     /* true once per press */
